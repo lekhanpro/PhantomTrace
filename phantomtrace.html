@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhantomTrace — See what the internet knows about you</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0f;--surface:#111118;--surface-2:#1a1a24;--border:rgba(255,255,255,0.08);
+  --text:#e2e2e8;--text-muted:#6b6b7a;--accent:#6366f1;--accent-glow:rgba(99,102,241,0.15);
+  --danger:#ef4444;--warning:#f59e0b;--safe:#10b981;--critical:#dc2626;
+  --sidebar-w:240px;--radius:12px;--radius-sm:8px;
+}
+[data-theme="light"]{
+  --bg:#f5f5f7;--surface:#ffffff;--surface-2:#f0f0f5;--border:rgba(0,0,0,0.08);
+  --text:#1a1a2e;--text-muted:#6b6b7a;--accent:#6366f1;--accent-glow:rgba(99,102,241,0.1);
+  --danger:#ef4444;--warning:#f59e0b;--safe:#10b981;--critical:#dc2626;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;min-height:100vh;display:flex}
+code,pre,.mono{font-family:'JetBrains Mono',monospace}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+
+/* Sidebar */
+.sidebar{
+  width:var(--sidebar-w);position:fixed;top:0;left:0;bottom:0;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:100;transition:transform .3s ease;
+}
+.sidebar-logo{padding:24px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.sidebar-logo svg{width:32px;height:32px;flex-shrink:0}
+.sidebar-logo span{font-size:1.05rem;font-weight:600;letter-spacing:-0.02em}
+.sidebar-nav{flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);
+  cursor:pointer;font-size:.875rem;font-weight:500;color:var(--text-muted);
+  transition:all .15s ease;border:none;background:none;width:100%;text-align:left;
+}
+.nav-item:hover{background:var(--accent-glow);color:var(--text)}
+.nav-item.active{background:var(--accent-glow);color:var(--accent)}
+.nav-item .nav-icon{font-size:1.1rem;width:24px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:12px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:2px}
+
+/* Main content */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;padding:32px;max-width:1100px}
+.section{display:none;animation:fadeIn .3s ease}
+.section.active{display:block}
+
+/* Cards */
+.card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;transition:transform .2s ease,box-shadow .2s ease;
+}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:16px}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:12px 24px;border-radius:var(--radius-sm);font-size:.875rem;font-weight:600;
+  cursor:pointer;border:none;transition:all .15s ease;font-family:inherit;
+  position:relative;overflow:hidden;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#5558e6;transform:translateY(-1px);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-secondary{background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-lg{padding:14px 32px;font-size:1rem;border-radius:var(--radius)}
+.btn .ripple{
+  position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);
+  transform:scale(0);animation:rippleEffect .6s ease-out;pointer-events:none;
+}
+
+/* Inputs */
+.input{
+  width:100%;padding:14px 18px;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-size:.95rem;font-family:inherit;
+  transition:border-color .15s ease,box-shadow .15s ease;outline:none;
+}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.input::placeholder{color:var(--text-muted)}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:var(--radius-sm);width:fit-content}
+.tab{
+  padding:8px 16px;border-radius:6px;font-size:.8rem;font-weight:500;
+  cursor:pointer;color:var(--text-muted);border:none;background:none;font-family:inherit;
+  transition:all .15s ease;
+}
+.tab.active{background:var(--accent);color:#fff}
+.tab:hover:not(.active){color:var(--text)}
+
+/* Badges */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 10px;
+  border-radius:20px;font-size:.75rem;font-weight:500;
+}
+.badge-danger{background:rgba(239,68,68,0.12);color:var(--danger)}
+.badge-warning{background:rgba(245,158,11,0.12);color:var(--warning)}
+.badge-safe{background:rgba(16,185,129,0.12);color:var(--safe)}
+.badge-muted{background:var(--surface-2);color:var(--text-muted)}
+
+/* Progress bar */
+.progress-bar{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;width:100%}
+.progress-fill{height:100%;border-radius:4px;transition:width .6s ease-out}
+
+/* Stat tiles */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:20px}
+.stat-tile{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:16px;text-align:center;
+}
+.stat-tile .stat-value{font-size:1.75rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat-tile .stat-label{font-size:.75rem;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:.05em}
+
+/* Exposure score */
+.score-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:32px;text-align:center;margin:24px 0;
+}
+.score-number{font-size:3.5rem;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1}
+.score-label{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin-top:8px}
+
+/* Breach card */
+.breach-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;border-left:4px solid var(--border);transition:transform .2s ease,box-shadow .2s ease;
+}
+.breach-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.breach-card.critical{border-left-color:var(--danger)}
+.breach-card.sensitive{border-left-color:var(--warning)}
+.breach-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.breach-card-title{font-weight:600;font-size:1rem}
+.breach-card-date{font-size:.8rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+.breach-card-count{font-size:.8rem;color:var(--text-muted);margin-bottom:8px}
+.breach-card-data{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.breach-data-tag{
+  padding:3px 8px;background:var(--surface-2);border-radius:4px;
+  font-size:.7rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;
+}
+
+/* Platform grid */
+.platform-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.platform-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.platform-avatar{width:48px;height:48px;border-radius:50%;background:var(--surface-2);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.platform-avatar img{width:100%;height:100%;object-fit:cover}
+.platform-name{font-weight:600;font-size:.9rem}
+.platform-status{font-size:.8rem}
+.platform-detail{font-size:.75rem;color:var(--text-muted)}
+.platform-link{font-size:.8rem;color:var(--accent)}
+
+/* Domain checks */
+.check-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;display:flex;gap:14px;align-items:flex-start;
+  transition:transform .2s ease,box-shadow .2s ease;
+}
+.check-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.2)}
+.check-icon{font-size:1.4rem;flex-shrink:0;margin-top:2px}
+.check-content{flex:1;min-width:0}
+.check-title{font-weight:600;font-size:.9rem;margin-bottom:4px}
+.check-desc{font-size:.8rem;color:var(--text-muted)}
+.check-code{
+  margin-top:8px;padding:8px 12px;background:var(--bg);border-radius:6px;
+  font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--text-muted);
+  overflow-x:auto;word-break:break-all;
+}
+
+/* Action plan */
+.action-group{margin-bottom:24px}
+.action-group-header{
+  display:flex;align-items:center;gap:10px;padding:12px 0;
+  cursor:pointer;border:none;background:none;width:100%;text-align:left;
+  color:var(--text);font-family:inherit;
+}
+.action-group-title{font-weight:600;font-size:.95rem}
+.action-group-chevron{transition:transform .2s ease;color:var(--text-muted);font-size:.8rem}
+.action-group.open .action-group-chevron{transform:rotate(90deg)}
+.action-items{overflow:hidden;max-height:0;transition:max-height .3s ease}
+.action-group.open .action-items{max-height:800px}
+.action-item{
+  display:flex;align-items:flex-start;gap:12px;padding:12px 16px;
+  border-radius:var(--radius-sm);transition:background .15s ease;
+}
+.action-item:hover{background:var(--surface-2)}
+.action-checkbox{
+  width:20px;height:20px;border:2px solid var(--border);border-radius:6px;
+  cursor:pointer;flex-shrink:0;margin-top:2px;display:flex;align-items:center;
+  justify-content:center;transition:all .2s ease;background:none;font-size:.7rem;
+}
+.action-checkbox.checked{background:var(--safe);border-color:var(--safe);color:#fff}
+.action-text{flex:1;font-size:.875rem;transition:all .2s ease}
+.action-text.done{text-decoration:line-through;color:var(--text-muted)}
+.action-meta{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.action-time{font-size:.7rem;color:var(--text-muted);background:var(--surface-2);padding:3px 8px;border-radius:4px}
+.action-link{font-size:.75rem;color:var(--accent)}
+
+/* Resources */
+.resource-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:16px}
+.resource-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:16px;display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--text);
+  transition:border-color .15s ease;
+}
+.resource-card:hover{border-color:var(--accent);text-decoration:none}
+.resource-icon{font-size:1.5rem;flex-shrink:0}
+.resource-info{flex:1;min-width:0}
+.resource-name{font-weight:600;font-size:.85rem}
+.resource-desc{font-size:.75rem;color:var(--text-muted)}
+
+/* Scan progress */
+.scan-progress{margin:32px 0;display:none}
+.scan-progress.active{display:block}
+.scan-step{
+  display:flex;align-items:center;gap:12px;padding:10px 0;
+  opacity:0;transform:translateY(8px);transition:all .4s ease;
+}
+.scan-step.visible{opacity:1;transform:translateY(0)}
+.scan-step-icon{font-size:1rem;width:24px;text-align:center}
+.scan-step-text{font-size:.875rem;color:var(--text-muted)}
+.scan-step.done .scan-step-icon{color:var(--safe)}
+.scan-step.done .scan-step-text{color:var(--text)}
+
+/* Spinner */
+.spinner{
+  width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .6s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Shimmer loading */
+.shimmer{
+  background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:var(--radius-sm);
+}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Animations */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rippleEffect{to{transform:scale(4);opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes countUp{from{opacity:0;transform:scale(0.8)}to{opacity:1;transform:scale(1)}}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;display:none;
+  align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px);
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:32px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;
+  animation:fadeIn .2s ease;
+}
+.modal h2{font-size:1.25rem;font-weight:600;margin-bottom:4px}
+.modal .version{font-size:.8rem;color:var(--text-muted);margin-bottom:16px}
+.modal p{font-size:.875rem;color:var(--text-muted);line-height:1.7;margin-bottom:12px}
+.modal .api-list{list-style:none;padding:0;margin:12px 0}
+.modal .api-list li{font-size:.8rem;color:var(--text-muted);padding:4px 0}
+.modal .api-list li::before{content:"";margin-right:8px}
+.modal-close{
+  position:absolute;top:16px;right:16px;background:none;border:none;
+  color:var(--text-muted);cursor:pointer;font-size:1.2rem;padding:4px;
+}
+
+/* Disclaimer */
+.disclaimer{
+  display:flex;align-items:center;gap:8px;padding:12px 16px;
+  background:var(--accent-glow);border-radius:var(--radius-sm);
+  font-size:.8rem;color:var(--text-muted);margin-top:16px;
+}
+
+/* Section headers */
+.section-title{font-size:1.5rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px}
+.section-subtitle{font-size:.875rem;color:var(--text-muted);margin-bottom:24px}
+
+/* Hero */
+.hero{text-align:center;padding:40px 0 24px}
+.hero-title{font-size:2rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px}
+.hero-subtitle{font-size:1rem;color:var(--text-muted);max-width:500px;margin:0 auto 32px}
+.search-container{max-width:520px;margin:0 auto}
+.search-row{display:flex;gap:8px;margin-top:12px}
+.search-row .input{flex:1}
+.demo-btn-row{margin-top:16px;display:flex;justify-content:center}
+
+/* Results container */
+.results{display:none;margin-top:32px}
+.results.active{display:block;animation:fadeIn .4s ease}
+
+/* Domain scorecard */
+.scorecard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:24px;margin-top:24px;text-align:center;
+}
+.scorecard-title{font-size:1rem;font-weight:600;margin-bottom:12px}
+
+/* Mobile */
+.mobile-tabs{
+  display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);
+  border-top:1px solid var(--border);z-index:100;padding:6px 8px 12px;
+}
+.mobile-tabs-inner{display:flex;justify-content:space-around}
+.mobile-tab{
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:6px 8px;border-radius:8px;font-size:.6rem;color:var(--text-muted);
+  border:none;background:none;cursor:pointer;font-family:inherit;
+}
+.mobile-tab.active{color:var(--accent)}
+.mobile-tab .mob-icon{font-size:1.2rem}
+
+/* Footer */
+.page-footer{
+  margin-top:48px;padding:24px 0;border-top:1px solid var(--border);
+  font-size:.75rem;color:var(--text-muted);text-align:center;line-height:1.8;
+}
+
+/* Paste section */
+.paste-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:14px;margin-top:8px;
+}
+.paste-card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.paste-card-source{font-weight:600;font-size:.85rem}
+.paste-card-date{font-size:.75rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+.paste-card-detail{font-size:.75rem;color:var(--text-muted)}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0;padding:20px 16px 80px}
+  .mobile-tabs{display:block}
+  .hero-title{font-size:1.5rem}
+  .hero-subtitle{font-size:.875rem}
+  .card-grid{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .score-number{font-size:2.5rem}
+  .search-row{flex-direction:column}
+  .resource-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M16 2L4 8v8c0 7.18 5.12 13.9 12 16 6.88-2.1 12-8.82 12-16V8L16 2z" stroke="var(--accent)" stroke-width="1.5" fill="none"/>
+      <path d="M10 16h12M16 10v12" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+      <circle cx="16" cy="16" r="3" stroke="var(--accent)" stroke-width="1.5" fill="var(--accent-glow)"/>
+      <path d="M16 13V7M16 19v6M13 16H7M19 16h6" stroke="var(--accent)" stroke-width="1" stroke-linecap="round" stroke-dasharray="2 2" opacity="0.3"/>
+    </svg>
+    <span>PhantomTrace</span>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" data-section="scanner" onclick="switchSection('scanner')">
+      <span class="nav-icon">&#127968;</span> Identity Scanner
+    </button>
+    <button class="nav-item" data-section="exposure" onclick="switchSection('exposure')">
+      <span class="nav-icon">&#128202;</span> Exposure Score
+    </button>
+    <button class="nav-item" data-section="breaches" onclick="switchSection('breaches')">
+      <span class="nav-icon">&#128274;</span> Breach Intel
+    </button>
+    <button class="nav-item" data-section="platforms" onclick="switchSection('platforms')">
+      <span class="nav-icon">&#128100;</span> Platform Presence
+    </button>
+    <button class="nav-item" data-section="domain" onclick="switchSection('domain')">
+      <span class="nav-icon">&#127760;</span> Domain Audit
+    </button>
+    <button class="nav-item" data-section="actionplan" onclick="switchSection('actionplan')">
+      <span class="nav-icon">&#128203;</span> Action Plan
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="nav-item" onclick="toggleTheme()">
+      <span class="nav-icon" id="themeIcon">&#127769;</span> <span id="themeLabel">Light Mode</span>
+    </button>
+    <button class="nav-item" onclick="showAbout()">
+      <span class="nav-icon">&#8505;</span> About
+    </button>
+  </div>
+</aside>
+
+<!-- Mobile tabs -->
+<div class="mobile-tabs">
+  <div class="mobile-tabs-inner">
+    <button class="mobile-tab active" data-section="scanner" onclick="switchSection('scanner')">
+      <span class="mob-icon">&#127968;</span>Scan
+    </button>
+    <button class="mobile-tab" data-section="exposure" onclick="switchSection('exposure')">
+      <span class="mob-icon">&#128202;</span>Score
+    </button>
+    <button class="mobile-tab" data-section="breaches" onclick="switchSection('breaches')">
+      <span class="mob-icon">&#128274;</span>Breach
+    </button>
+    <button class="mobile-tab" data-section="platforms" onclick="switchSection('platforms')">
+      <span class="mob-icon">&#128100;</span>Social
+    </button>
+    <button class="mobile-tab" data-section="domain" onclick="switchSection('domain')">
+      <span class="mob-icon">&#127760;</span>Domain
+    </button>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+
+  <!-- Section 1: Identity Scanner -->
+  <div class="section active" id="sec-scanner">
+    <div class="hero">
+      <h1 class="hero-title">Discover Your Digital Footprint</h1>
+      <p class="hero-subtitle">Enter any email, username, or domain to see what's publicly exposed about you.</p>
+      <div class="search-container">
+        <div class="tabs" id="scanTabs">
+          <button class="tab active" data-mode="email" onclick="switchScanMode('email')">&#128231; Email</button>
+          <button class="tab" data-mode="username" onclick="switchScanMode('username')">&#128100; Username</button>
+          <button class="tab" data-mode="domain" onclick="switchScanMode('domain')">&#127760; Domain</button>
+        </div>
+        <div class="search-row">
+          <input type="text" class="input" id="scanInput" placeholder="your@email.com" autocomplete="off">
+          <button class="btn btn-primary btn-lg" id="scanBtn" onclick="startScan()">Scan</button>
+        </div>
+        <div class="disclaimer">
+          &#128737;&#65039; <strong>Privacy First</strong> &mdash; We never store your data. All lookups happen client-side or via public APIs.
+        </div>
+        <div class="demo-btn-row">
+          <button class="btn btn-secondary" onclick="runDemo()">Try Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scan progress -->
+    <div class="scan-progress" id="scanProgress">
+      <div class="scan-step" id="step1"><span class="scan-step-icon"><div class="spinner"></div></span><span class="scan-step-text">Checking breach databases...</span></div>
+      <div class="scan-step" id="step2"><span class="scan-step-icon"><div class="spinner"></div></span><span class="scan-step-text">Scanning public records...</span></div>
+      <div class="scan-step" id="step3"><span class="scan-step-icon"><div class="spinner"></div></span><span class="scan-step-text">Analyzing social presence...</span></div>
+      <div class="scan-step" id="step4"><span class="scan-step-icon"><div class="spinner"></div></span><span class="scan-step-text">Calculating exposure score...</span></div>
+    </div>
+
+    <!-- Inline results -->
+    <div class="results" id="inlineResults"></div>
+  </div>
+
+  <!-- Section 2: Exposure Score -->
+  <div class="section" id="sec-exposure">
+    <h2 class="section-title">Exposure Score</h2>
+    <p class="section-subtitle">Your overall digital exposure risk assessment.</p>
+    <div id="exposureContent">
+      <div style="text-align:center;padding:60px 0;color:var(--text-muted)">
+        <p style="font-size:1.2rem;margin-bottom:8px">No scan results yet</p>
+        <p style="font-size:.875rem">Run a scan from the Identity Scanner to see your exposure score.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Breach Intel -->
+  <div class="section" id="sec-breaches">
+    <h2 class="section-title">Breach Intelligence</h2>
+    <p class="section-subtitle">Data breaches and paste exposure linked to your email.</p>
+    <div id="breachContent">
+      <div style="text-align:center;padding:60px 0;color:var(--text-muted)">
+        <p style="font-size:1.2rem;margin-bottom:8px">No breach data yet</p>
+        <p style="font-size:.875rem">Scan an email address to check for breach exposure.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Platform Presence -->
+  <div class="section" id="sec-platforms">
+    <h2 class="section-title">Platform Presence</h2>
+    <p class="section-subtitle">Public profiles and social accounts linked to your username.</p>
+    <div id="platformContent">
+      <div style="text-align:center;padding:60px 0;color:var(--text-muted)">
+        <p style="font-size:1.2rem;margin-bottom:8px">No platform data yet</p>
+        <p style="font-size:.875rem">Scan a username to discover platform presence.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 5: Domain Audit -->
+  <div class="section" id="sec-domain">
+    <h2 class="section-title">Domain Security Audit</h2>
+    <p class="section-subtitle">Email authentication and security configuration for your domain.</p>
+    <div id="domainContent">
+      <div style="text-align:center;padding:60px 0;color:var(--text-muted)">
+        <p style="font-size:1.2rem;margin-bottom:8px">No domain data yet</p>
+        <p style="font-size:.875rem">Scan a domain to audit its security configuration.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 6: Action Plan -->
+  <div class="section" id="sec-actionplan">
+    <h2 class="section-title">Your Personal Security Action Plan</h2>
+    <p class="section-subtitle">Check off items as you complete them. Progress saves in this session.</p>
+    <div id="actionPlanContent">
+      <div style="text-align:center;padding:60px 0;color:var(--text-muted)">
+        <p style="font-size:1.2rem;margin-bottom:8px">No action plan yet</p>
+        <p style="font-size:.875rem">Run a scan to generate your personalized action plan.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="page-footer">
+    PhantomTrace is a personal privacy tool for defensive use only.<br>
+    Only scan your own accounts, email addresses, and domains, or those you have explicit written permission to analyze.<br>
+    This tool uses only publicly available APIs and stores no data.
+  </div>
+</div>
+
+<!-- About Modal -->
+<div class="modal-overlay" id="aboutModal" onclick="closeAbout(event)">
+  <div class="modal" onclick="event.stopPropagation()" style="position:relative">
+    <button class="modal-close" onclick="document.getElementById('aboutModal').classList.remove('active')">&times;</button>
+    <h2>PhantomTrace</h2>
+    <div class="version">Version 1.0 &middot; MIT License</div>
+    <p>PhantomTrace helps you discover and reduce your digital footprint using only public data and free APIs.</p>
+    <p><strong>&#9888;&#65039; Legal Notice:</strong> Only scan your own information or information you have explicit permission to analyze. This tool uses only public APIs and stores no data.</p>
+    <p style="font-size:.8rem;color:var(--text-muted)">Built with: Vanilla JS &bull; Zero dependencies &bull; Free APIs</p>
+    <p style="font-size:.85rem;font-weight:600;margin-top:16px;margin-bottom:8px">APIs Used:</p>
+    <ul class="api-list">
+      <li>Have I Been Pwned (breach data)</li>
+      <li>GitHub API (public profile data)</li>
+      <li>Cloudflare DNS over HTTPS (domain records)</li>
+      <li>crt.sh (SSL certificates)</li>
+    </ul>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <a href="https://github.com" target="_blank" class="btn btn-primary" style="font-size:.8rem;padding:8px 16px">&#11088; Star on GitHub</a>
+      <a href="https://github.com" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:8px 16px">Report Issue</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let currentMode = 'email';
+let scanResults = null;
+let actionChecked = {};
+
+// ===== NAVIGATION =====
+function switchSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item, .mobile-tab').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id).classList.add('active');
+  document.querySelectorAll(`[data-section="${id}"]`).forEach(n => n.classList.add('active'));
+}
+
+function switchScanMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('#scanTabs .tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`#scanTabs .tab[data-mode="${mode}"]`).classList.add('active');
+  const input = document.getElementById('scanInput');
+  const placeholders = { email: 'your@email.com', username: 'your_username', domain: 'yourdomain.com' };
+  input.placeholder = placeholders[mode];
+  input.value = '';
+}
+
+// ===== THEME =====
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('themeIcon').innerHTML = isDark ? '&#9728;&#65039;' : '&#127769;';
+  document.getElementById('themeLabel').textContent = isDark ? 'Dark Mode' : 'Light Mode';
+}
+
+// ===== MODAL =====
+function showAbout() { document.getElementById('aboutModal').classList.add('active'); }
+function closeAbout(e) { if (e.target === e.currentTarget) e.currentTarget.classList.remove('active'); }
+
+// ===== RIPPLE =====
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.btn-primary')) return;
+  const btn = e.target.closest('.btn-primary');
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  ripple.style.width = ripple.style.height = size + 'px';
+  ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
+  ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+});
+
+// ===== SCAN PROGRESS =====
+function showScanProgress() {
+  const prog = document.getElementById('scanProgress');
+  prog.classList.add('active');
+  const steps = prog.querySelectorAll('.scan-step');
+  steps.forEach(s => { s.classList.remove('visible', 'done'); s.querySelector('.scan-step-icon').innerHTML = '<div class="spinner"></div>'; });
+}
+
+function advanceScanStep(n) {
+  const step = document.getElementById('step' + n);
+  step.classList.add('visible');
+  return new Promise(r => setTimeout(r, 400));
+}
+
+function completeScanStep(n) {
+  const step = document.getElementById('step' + n);
+  step.classList.add('done');
+  step.querySelector('.scan-step-icon').innerHTML = '&#10003;';
+}
+
+function hideScanProgress() {
+  document.getElementById('scanProgress').classList.remove('active');
+}
+
+// ===== SCAN ENGINE =====
+async function startScan() {
+  const input = document.getElementById('scanInput').value.trim();
+  if (!input) return;
+
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Scanning...';
+
+  showScanProgress();
+  document.getElementById('inlineResults').classList.remove('active');
+  document.getElementById('inlineResults').innerHTML = '';
+
+  let results = { mode: currentMode, query: input, breaches: [], pastes: [], platforms: {}, github: null, domain: {}, score: 0, findings: [] };
+
+  // Step 1: Breach check
+  await advanceScanStep(1);
+  if (currentMode === 'email') {
+    results.breaches = await checkBreaches(input);
+    results.pastes = await checkPastes(input);
+  }
+  completeScanStep(1);
+
+  // Step 2: Public records
+  await advanceScanStep(2);
+  if (currentMode === 'domain') {
+    results.domain = await auditDomain(input);
+  }
+  completeScanStep(2);
+
+  // Step 3: Social
+  await advanceScanStep(3);
+  if (currentMode === 'username') {
+    results.github = await checkGitHub(input);
+    results.platforms = await checkPlatforms(input);
+  }
+  if (currentMode === 'email') {
+    const possibleUsername = input.split('@')[0];
+    results.github = await checkGitHub(possibleUsername);
+  }
+  completeScanStep(3);
+
+  // Step 4: Score
+  await advanceScanStep(4);
+  results.score = calculateScore(results);
+  results.findings = generateFindings(results);
+  completeScanStep(4);
+
+  await new Promise(r => setTimeout(r, 300));
+
+  scanResults = results;
+  renderAllResults(results);
+  hideScanProgress();
+  btn.disabled = false;
+  btn.innerHTML = 'Scan';
+}
+
+// ===== DEMO =====
+function runDemo() {
+  const demoResults = getDemoData();
+  scanResults = demoResults;
+  showScanProgress();
+  document.getElementById('inlineResults').classList.remove('active');
+
+  let stepNum = 0;
+  const steps = [1, 2, 3, 4];
+  function nextStep() {
+    if (stepNum < steps.length) {
+      advanceScanStep(steps[stepNum]).then(() => {
+        completeScanStep(steps[stepNum]);
+        stepNum++;
+        setTimeout(nextStep, 300);
+      });
+    } else {
+      setTimeout(() => {
+        renderAllResults(demoResults);
+        hideScanProgress();
+      }, 300);
+    }
+  }
+  nextStep();
+}
+
+function getDemoData() {
+  return {
+    mode: 'email',
+    query: 'demo@phantomtrace.io',
+    breaches: [
+      { Name: 'Adobe', Title: 'Adobe', Domain: 'adobe.com', BreachDate: '2013-10-04', PwnCount: 152445165, DataClasses: ['Email addresses', 'Password hints', 'Passwords', 'Usernames'], IsVerified: true, IsSensitive: false, Description: 'Massive breach of Adobe user data including encrypted passwords.' },
+      { Name: 'LinkedIn', Title: 'LinkedIn', Domain: 'linkedin.com', BreachDate: '2016-05-18', PwnCount: 164611595, DataClasses: ['Email addresses', 'Passwords'], IsVerified: true, IsSensitive: false, Description: 'LinkedIn credentials were leaked and later posted online.' },
+      { Name: 'Dropbox', Title: 'Dropbox', Domain: 'dropbox.com', BreachDate: '2016-08-31', PwnCount: 68648009, DataClasses: ['Email addresses', 'Passwords'], IsVerified: true, IsSensitive: false, Description: 'Dropbox suffered a data breach that exposed user credentials.' }
+    ],
+    pastes: [
+      { Source: 'Pastebin', Id: 'AbC123xY', Title: 'Email Dump 2019', Date: '2019-04-12T00:00:00Z', EmailCount: 4820 },
+      { Source: 'Pastebin', Id: 'Zk8mN2pQ', Title: null, Date: '2020-11-03T00:00:00Z', EmailCount: 12300 }
+    ],
+    platforms: { GitHub: 'found', Twitter: 'not_found', Reddit: 'found', DevTo: 'not_found' },
+    github: {
+      login: 'phantomuser', name: 'Phantom User', bio: 'Security researcher & open source enthusiast',
+      public_repos: 47, followers: 128, following: 34, avatar_url: '', email: 'demo@phantomtrace.io',
+      company: 'PhantomTrace Labs', location: 'San Francisco, CA', blog: 'https://phantomtrace.io'
+    },
+    domain: {
+      spf: { found: true, value: 'v=spf1 include:_spf.google.com ~all' },
+      dmarc: { found: true, value: 'v=DMARC1; p=none; rua=mailto:dmarc@phantomtrace.io', policy: 'none' },
+      dkim: { google: false, default: false, mail: false },
+      mx: [{ exchange: 'aspmx.l.google.com', preference: 1 }, { exchange: 'alt1.aspmx.l.google.com', preference: 5 }],
+      certs: [{ issuer_name: "C=US, O=Let's Encrypt, CN=R3", not_after: '2026-07-15', name_value: 'phantomtrace.io' }],
+      headers: null
+    },
+    score: 67,
+    findings: []
+  };
+  // findings will be generated
+}
+
+// ===== API CALLS =====
+async function checkBreaches(email) {
+  try {
+    const resp = await fetch(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`, {
+      headers: { 'hibp-api-key': '', 'User-Agent': 'PhantomTrace' }
+    });
+    if (resp.ok) return await resp.json();
+    return [];
+  } catch (e) { return []; }
+}
+
+async function checkPastes(email) {
+  try {
+    const resp = await fetch(`https://haveibeenpwned.com/api/v3/pasteaccount/${encodeURIComponent(email)}`, {
+      headers: { 'hibp-api-key': '', 'User-Agent': 'PhantomTrace' }
+    });
+    if (resp.ok) return await resp.json();
+    return [];
+  } catch (e) { return []; }
+}
+
+async function checkGitHub(username) {
+  try {
+    const resp = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}`);
+    if (resp.ok) return await resp.json();
+    return null;
+  } catch (e) { return null; }
+}
+
+async function checkPlatforms(username) {
+  const results = {};
+  const checks = [
+    { name: 'GitHub', url: `https://github.com/${username}.png` },
+    { name: 'Twitter', url: `https://unavatar.io/twitter/${username}` },
+    { name: 'Reddit', url: `https://www.reddit.com/user/${username}.json` },
+    { name: 'DevTo', url: `https://dev.to/api/users/by_username?url=${username}` }
+  ];
+
+  const promises = checks.map(async (check) => {
+    try {
+      if (check.name === 'GitHub') {
+        const img = new Image();
+        const loaded = await new Promise((resolve) => {
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = check.url;
+          setTimeout(() => resolve(false), 3000);
+        });
+        results[check.name] = loaded ? 'found' : 'not_found';
+      } else if (check.name === 'DevTo') {
+        const resp = await fetch(check.url);
+        results[check.name] = resp.ok ? 'found' : 'not_found';
+      } else {
+        results[check.name] = 'unknown';
+      }
+    } catch (e) {
+      results[check.name] = 'unknown';
+    }
+  });
+
+  await Promise.allSettled(promises);
+  return results;
+}
+
+async function dnsQuery(name, type) {
+  try {
+    const resp = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`, {
+      headers: { 'Accept': 'application/dns-json' }
+    });
+    if (resp.ok) return await resp.json();
+    return null;
+  } catch (e) { return null; }
+}
+
+async function auditDomain(domain) {
+  const result = { spf: { found: false, value: '' }, dmarc: { found: false, value: '', policy: '' }, dkim: {}, mx: [], certs: [], headers: null };
+
+  // SPF
+  const txt = await dnsQuery(domain, 'TXT');
+  if (txt && txt.Answer) {
+    for (const a of txt.Answer) {
+      if (a.data && a.data.includes('v=spf1')) {
+        result.spf = { found: true, value: a.data.replace(/"/g, '') };
+        break;
+      }
+    }
+  }
+
+  // DMARC
+  const dmarc = await dnsQuery('_dmarc.' + domain, 'TXT');
+  if (dmarc && dmarc.Answer) {
+    for (const a of dmarc.Answer) {
+      if (a.data && a.data.includes('v=DMARC1')) {
+        const val = a.data.replace(/"/g, '');
+        const policyMatch = val.match(/p=(\w+)/);
+        result.dmarc = { found: true, value: val, policy: policyMatch ? policyMatch[1] : 'unknown' };
+        break;
+      }
+    }
+  }
+
+  // DKIM
+  const selectors = ['google', 'default', 'mail'];
+  for (const sel of selectors) {
+    const dkim = await dnsQuery(sel + '._domainkey.' + domain, 'TXT');
+    result.dkim[sel] = !!(dkim && dkim.Answer && dkim.Answer.length > 0);
+  }
+
+  // MX
+  const mx = await dnsQuery(domain, 'MX');
+  if (mx && mx.Answer) {
+    result.mx = mx.Answer.map(a => {
+      const parts = a.data ? a.data.split(' ') : [];
+      return { preference: parseInt(parts[0]) || 0, exchange: (parts[1] || '').replace(/\.$/, '') };
+    }).sort((a, b) => a.preference - b.preference);
+  }
+
+  // SSL Certs
+  try {
+    const resp = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`);
+    if (resp.ok) {
+      const certs = await resp.json();
+      result.certs = certs.slice(0, 5).map(c => ({
+        issuer_name: c.issuer_name, not_after: c.not_after, name_value: c.name_value
+      }));
+    }
+  } catch (e) {}
+
+  return result;
+}
+
+// ===== SCORE CALCULATION =====
+function calculateScore(results) {
+  let score = 0;
+  if (results.breaches.length > 0) score += 30;
+  if (results.breaches.length > 1) score += 20;
+  if (results.github && results.github.email) score += 15;
+  if (results.domain && results.domain.dmarc && !results.domain.dmarc.found) score += 10;
+  const platformCount = Object.values(results.platforms).filter(v => v === 'found').length;
+  if (platformCount >= 3) score += 10;
+  if (results.pastes && results.pastes.length > 0) score += 5;
+  if (results.domain && results.domain.spf && !results.domain.spf.found) score += 5;
+  if (results.github && results.github.company) score += 5;
+  return Math.min(score, 100);
+}
+
+function generateFindings(results) {
+  const findings = [];
+  if (results.breaches.length > 0) findings.push({ level: 'critical', text: `Found in ${results.breaches.length} data breach(es)` });
+  if (results.pastes && results.pastes.length > 0) findings.push({ level: 'high', text: `Email appears in ${results.pastes.length} paste(s)` });
+  if (results.github && results.github.email) findings.push({ level: 'high', text: 'Email publicly visible on GitHub profile' });
+  if (results.github && results.github.company) findings.push({ level: 'medium', text: 'Company name publicly visible on GitHub' });
+  if (results.domain && results.domain.dmarc && !results.domain.dmarc.found) findings.push({ level: 'high', text: 'No DMARC record — domain vulnerable to phishing' });
+  if (results.domain && results.domain.dmarc && results.domain.dmarc.policy === 'none') findings.push({ level: 'medium', text: 'DMARC policy is "none" — no enforcement' });
+  if (results.domain && results.domain.spf && !results.domain.spf.found) findings.push({ level: 'high', text: 'No SPF record — email spoofing possible' });
+  return findings;
+}
+
+function getScoreColor(score) {
+  if (score <= 30) return 'var(--safe)';
+  if (score <= 60) return 'var(--warning)';
+  return 'var(--danger)';
+}
+
+function getScoreLabel(score) {
+  if (score <= 30) return 'LOW';
+  if (score <= 60) return 'MEDIUM';
+  return 'HIGH';
+}
+
+// ===== RENDER =====
+function renderAllResults(results) {
+  renderInlineResults(results);
+  renderExposureSection(results);
+  renderBreachSection(results);
+  renderPlatformSection(results);
+  renderDomainSection(results);
+  renderActionPlan(results);
+}
+
+function renderInlineResults(results) {
+  const container = document.getElementById('inlineResults');
+  const color = getScoreColor(results.score);
+  const label = getScoreLabel(results.score);
+
+  let html = `
+    <div class="score-card" style="animation:slideInUp .5s ease">
+      <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:12px">Exposure Score</div>
+      <div class="score-number" style="color:${color}" id="scoreAnim">0</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin:4px 0">/&nbsp;100</div>
+      <div style="max-width:200px;margin:12px auto 0">
+        <div class="progress-bar"><div class="progress-fill" id="scoreFill" style="width:0%;background:${color}"></div></div>
+      </div>
+      <div class="score-label" style="color:${color};margin-top:10px">${label}</div>
+      <p style="font-size:.85rem;color:var(--text-muted);margin-top:12px;max-width:400px;margin-left:auto;margin-right:auto">
+        ${results.breaches.length > 0 ? `You appear in ${results.breaches.length} breach database(s)` : 'No breaches detected'}${
+          results.github ? `, GitHub profile is public` : ''}${
+          results.domain.dmarc && !results.domain.dmarc.found ? ', missing DMARC record' : ''}.
+        ${results.score > 30 ? ' Follow the Action Plan to reduce risk.' : ' Your exposure looks manageable.'}
+      </p>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-tile" style="animation:slideInUp .5s ease .1s both">
+        <div class="stat-value" style="color:${results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.breaches.length}</div>
+        <div class="stat-label">Breaches Found</div>
+      </div>
+      <div class="stat-tile" style="animation:slideInUp .5s ease .2s both">
+        <div class="stat-value">${Object.values(results.platforms).filter(v => v === 'found').length}</div>
+        <div class="stat-label">Platforms Found</div>
+      </div>
+      <div class="stat-tile" style="animation:slideInUp .5s ease .3s both">
+        <div class="stat-value">${results.pastes ? results.pastes.length : 0}</div>
+        <div class="stat-label">Public Pastes</div>
+      </div>
+      <div class="stat-tile" style="animation:slideInUp .5s ease .4s both">
+        <div class="stat-value" style="color:${results.findings.length > 0 ? 'var(--warning)' : 'var(--safe)'}">${results.findings.length}</div>
+        <div class="stat-label">Security Issues</div>
+      </div>
+    </div>
+  `;
+
+  container.innerHTML = html;
+  container.classList.add('active');
+
+  // Animate score count-up
+  setTimeout(() => {
+    animateScore(results.score, color);
+  }, 200);
+}
+
+function animateScore(target, color) {
+  const el = document.getElementById('scoreAnim');
+  const fill = document.getElementById('scoreFill');
+  if (!el) return;
+  let current = 0;
+  const duration = 800;
+  const start = performance.now();
+
+  function tick(now) {
+    const elapsed = now - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    current = Math.round(eased * target);
+    el.textContent = current;
+    if (fill) fill.style.width = (eased * target) + '%';
+    if (progress < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+function renderExposureSection(results) {
+  const color = getScoreColor(results.score);
+  const label = getScoreLabel(results.score);
+
+  let html = `
+    <div class="score-card">
+      <div style="font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:12px">Exposure Score</div>
+      <div class="score-number" style="color:${color}">${results.score}</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin:4px 0">/&nbsp;100</div>
+      <div style="max-width:200px;margin:12px auto 0">
+        <div class="progress-bar"><div class="progress-fill" style="width:${results.score}%;background:${color}"></div></div>
+      </div>
+      <div class="score-label" style="color:${color};margin-top:10px">${label}</div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-tile">
+        <div class="stat-value" style="color:${results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.breaches.length}</div>
+        <div class="stat-label">Breaches Found</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-value">${Object.values(results.platforms).filter(v => v === 'found').length}</div>
+        <div class="stat-label">Platforms Found</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-value">${results.pastes ? results.pastes.length : 0}</div>
+        <div class="stat-label">Public Pastes</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-value" style="color:${results.findings.length > 0 ? 'var(--warning)' : 'var(--safe)'}">${results.findings.length}</div>
+        <div class="stat-label">Security Issues</div>
+      </div>
+    </div>
+    ${results.findings.length > 0 ? `
+      <div style="margin-top:24px">
+        <h3 style="font-size:.95rem;font-weight:600;margin-bottom:12px">Findings</h3>
+        ${results.findings.map(f => `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;font-size:.85rem">
+            <span class="badge ${f.level === 'critical' ? 'badge-danger' : f.level === 'high' ? 'badge-danger' : f.level === 'medium' ? 'badge-warning' : 'badge-safe'}">${f.level.toUpperCase()}</span>
+            <span>${f.text}</span>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
+  `;
+
+  document.getElementById('exposureContent').innerHTML = html;
+}
+
+function renderBreachSection(results) {
+  if (results.breaches.length === 0 && (!results.pastes || results.pastes.length === 0)) {
+    let msg = results.mode === 'email'
+      ? '<div style="text-align:center;padding:40px 0"><span class="badge badge-safe" style="font-size:.9rem;padding:8px 16px">No breaches found</span><p style="font-size:.85rem;color:var(--text-muted);margin-top:12px">This email was not found in any known data breaches.</p></div>'
+      : '<div style="text-align:center;padding:60px 0;color:var(--text-muted)"><p style="font-size:1.1rem;margin-bottom:8px">Breach intel is only available for email scans</p><p style="font-size:.85rem">Switch to email mode and scan an email address.</p></div>';
+    document.getElementById('breachContent').innerHTML = msg;
+    return;
+  }
+
+  const isDemo = results.query === 'demo@phantomtrace.io';
+  let html = '';
+
+  if (isDemo) {
+    html += '<div class="disclaimer" style="margin-bottom:16px">&#128196; <strong>Demo mode</strong> &mdash; HIBP API requires a key for real lookups. Visit <a href="https://haveibeenpwned.com" target="_blank">haveibeenpwned.com</a> to check your real email.</div>';
+  }
+
+  if (results.breaches.length > 0) {
+    html += '<h3 style="font-size:1rem;font-weight:600;margin-bottom:16px">Data Breaches</h3>';
+    html += '<div style="display:flex;flex-direction:column;gap:12px">';
+    results.breaches.forEach((b, i) => {
+      const hasPasswords = b.DataClasses && b.DataClasses.some(d => d.toLowerCase().includes('password'));
+      const cls = hasPasswords ? 'critical' : (b.IsSensitive ? 'sensitive' : '');
+      const date = b.BreachDate ? new Date(b.BreachDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'Unknown';
+      html += `
+        <div class="breach-card ${cls}" style="animation:slideInUp .4s ease ${i * 0.1}s both">
+          <div class="breach-card-header">
+            <span class="breach-card-title">${hasPasswords ? '&#128308; ' : ''}${esc(b.Title || b.Name)}</span>
+            <span class="breach-card-date">${date}</span>
+          </div>
+          <div class="breach-card-count">${(b.PwnCount || 0).toLocaleString()} accounts affected</div>
+          <div class="breach-card-data">
+            ${(b.DataClasses || []).map(d => `<span class="breach-data-tag">${esc(d)}</span>`).join('')}
+          </div>
+          ${hasPasswords ? '<div style="margin-top:8px"><span class="badge badge-danger">Password Compromised</span></div>' : ''}
+          ${b.Description ? `<p style="font-size:.78rem;color:var(--text-muted);margin-top:8px">${esc(b.Description)}</p>` : ''}
+        </div>
+      `;
+    });
+    html += '</div>';
+  }
+
+  if (results.pastes && results.pastes.length > 0) {
+    html += '<h3 style="font-size:1rem;font-weight:600;margin:24px 0 12px">Paste Intelligence</h3>';
+    html += '<p style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">Your email was found in the following public paste(s):</p>';
+    results.pastes.forEach(p => {
+      const date = p.Date ? new Date(p.Date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Unknown date';
+      html += `
+        <div class="paste-card">
+          <div class="paste-card-header">
+            <span class="paste-card-source">${esc(p.Source || 'Unknown')}</span>
+            <span class="paste-card-date">${date}</span>
+          </div>
+          ${p.Title ? `<div class="paste-card-detail">Title: ${esc(p.Title)}</div>` : ''}
+          <div class="paste-card-detail">${(p.EmailCount || 0).toLocaleString()} emails in this paste</div>
+        </div>
+      `;
+    });
+  }
+
+  document.getElementById('breachContent').innerHTML = html;
+}
+
+function renderPlatformSection(results) {
+  if (!results.github && Object.keys(results.platforms).length === 0) {
+    document.getElementById('platformContent').innerHTML = '<div style="text-align:center;padding:60px 0;color:var(--text-muted)"><p style="font-size:1.1rem;margin-bottom:8px">No platform data yet</p><p style="font-size:.85rem">Scan a username to discover platform presence.</p></div>';
+    return;
+  }
+
+  let html = '<div class="card-grid">';
+
+  // GitHub
+  const ghStatus = results.platforms.GitHub || (results.github ? 'found' : 'not_found');
+  html += `
+    <div class="platform-card" style="animation:slideInUp .4s ease both">
+      <div class="platform-avatar">${results.github && results.github.avatar_url ? `<img src="${results.github.avatar_url}" alt="avatar" onerror="this.parentElement.innerHTML='&#128100;'">` : '&#128100;'}</div>
+      <div class="platform-name">GitHub</div>
+      <div class="platform-status">${statusBadge(ghStatus)}</div>
+      ${results.github ? `
+        <div class="platform-detail">${results.github.public_repos} repos &middot; ${results.github.followers} followers</div>
+        ${results.github.email ? '<div><span class="badge badge-danger">&#9888;&#65039; Email exposed</span></div>' : ''}
+        ${results.github.company ? '<div><span class="badge badge-warning">Company visible</span></div>' : ''}
+        <a href="https://github.com/${esc(results.github.login)}" target="_blank" class="platform-link">View Profile &#8599;</a>
+      ` : ''}
+    </div>
+  `;
+
+  // Other platforms
+  const platformMeta = {
+    Twitter: { icon: '&#120143;', base: 'https://twitter.com/' },
+    Reddit: { icon: '&#128172;', base: 'https://reddit.com/user/' },
+    DevTo: { icon: '&#128187;', base: 'https://dev.to/' }
+  };
+
+  for (const [name, meta] of Object.entries(platformMeta)) {
+    const status = results.platforms[name] || 'unknown';
+    html += `
+      <div class="platform-card" style="animation:slideInUp .4s ease .1s both">
+        <div class="platform-avatar">${meta.icon}</div>
+        <div class="platform-name">${name === 'DevTo' ? 'Dev.to' : name}</div>
+        <div class="platform-status">${statusBadge(status)}</div>
+        ${status === 'found' ? `<a href="${meta.base}${esc(results.query)}" target="_blank" class="platform-link">View Profile &#8599;</a>` : ''}
+      </div>
+    `;
+  }
+
+  html += '</div>';
+
+  // GitHub details
+  if (results.github) {
+    html += `
+      <div class="card" style="margin-top:20px">
+        <h3 style="font-size:.95rem;font-weight:600;margin-bottom:12px">GitHub Profile Details</h3>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.85rem">
+          ${results.github.name ? `<span class="mono" style="color:var(--text-muted)">Name</span><span>${esc(results.github.name)}</span>` : ''}
+          ${results.github.bio ? `<span class="mono" style="color:var(--text-muted)">Bio</span><span>${esc(results.github.bio)}</span>` : ''}
+          ${results.github.location ? `<span class="mono" style="color:var(--text-muted)">Location</span><span>${esc(results.github.location)}</span>` : ''}
+          ${results.github.company ? `<span class="mono" style="color:var(--text-muted)">Company</span><span>${esc(results.github.company)}</span>` : ''}
+          ${results.github.email ? `<span class="mono" style="color:var(--text-muted)">Email</span><span style="color:var(--danger)">${esc(results.github.email)} &#9888;&#65039;</span>` : ''}
+          <span class="mono" style="color:var(--text-muted)">Repos</span><span>${results.github.public_repos}</span>
+          <span class="mono" style="color:var(--text-muted)">Followers</span><span>${results.github.followers}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  document.getElementById('platformContent').innerHTML = html;
+}
+
+function statusBadge(status) {
+  if (status === 'found') return '<span class="badge badge-safe">&#10004; Found</span>';
+  if (status === 'not_found') return '<span class="badge badge-muted">&#9675; Not Found</span>';
+  return '<span class="badge badge-warning">&#9888;&#65039; Unknown</span>';
+}
+
+function renderDomainSection(results) {
+  const d = results.domain;
+  if (!d || (!d.spf && !d.dmarc && !d.mx)) {
+    document.getElementById('domainContent').innerHTML = '<div style="text-align:center;padding:60px 0;color:var(--text-muted)"><p style="font-size:1.1rem;margin-bottom:8px">No domain data yet</p><p style="font-size:.85rem">Scan a domain to audit its security configuration.</p></div>';
+    return;
+  }
+
+  let passed = 0;
+  let total = 6;
+  let html = '<div style="display:flex;flex-direction:column;gap:12px">';
+
+  // SPF
+  const spfOk = d.spf && d.spf.found;
+  if (spfOk) passed++;
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease both">
+      <div class="check-icon">${spfOk ? '&#9989;' : '&#128308;'}</div>
+      <div class="check-content">
+        <div class="check-title">SPF Record</div>
+        <div class="check-desc">${spfOk ? 'SPF configured &mdash; email spoofing protected' : 'No SPF record &mdash; domain can be spoofed'}</div>
+        ${spfOk ? `<div class="check-code">${esc(d.spf.value)}</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  // DMARC
+  const dmarcOk = d.dmarc && d.dmarc.found;
+  const dmarcReject = dmarcOk && d.dmarc.policy === 'reject';
+  const dmarcNone = dmarcOk && d.dmarc.policy === 'none';
+  if (dmarcReject) passed++;
+  else if (dmarcOk && !dmarcNone) passed += 0.5;
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease .05s both">
+      <div class="check-icon">${dmarcReject ? '&#9989;' : dmarcOk ? '&#9888;&#65039;' : '&#128308;'}</div>
+      <div class="check-content">
+        <div class="check-title">DMARC Record</div>
+        <div class="check-desc">${dmarcReject ? 'DMARC: reject &mdash; highest protection' : dmarcNone ? 'DMARC: none &mdash; no enforcement' : dmarcOk ? `DMARC: ${esc(d.dmarc.policy)}` : 'No DMARC &mdash; phishing risk'}</div>
+        ${dmarcOk ? `<div class="check-code">${esc(d.dmarc.value)}</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  // DKIM
+  const dkimSelectors = d.dkim || {};
+  const dkimFound = Object.values(dkimSelectors).some(v => v);
+  if (dkimFound) passed++;
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease .1s both">
+      <div class="check-icon">${dkimFound ? '&#9989;' : '&#9888;&#65039;'}</div>
+      <div class="check-content">
+        <div class="check-title">DKIM Selectors</div>
+        <div class="check-desc">${dkimFound ? 'DKIM selector(s) found' : 'No common DKIM selectors detected'}</div>
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+          ${Object.entries(dkimSelectors).map(([sel, ok]) => `<span class="badge ${ok ? 'badge-safe' : 'badge-muted'}">${sel}: ${ok ? 'Found' : 'Not found'}</span>`).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // MX
+  const mxOk = d.mx && d.mx.length > 0;
+  if (mxOk) passed++;
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease .15s both">
+      <div class="check-icon">${mxOk ? '&#9989;' : '&#128308;'}</div>
+      <div class="check-content">
+        <div class="check-title">MX Records</div>
+        <div class="check-desc">${mxOk ? `${d.mx.length} mail server(s) configured` : 'Domain not receiving email'}</div>
+        ${mxOk ? `<div class="check-code">${d.mx.map(m => `${m.preference} ${esc(m.exchange)}`).join('\n')}</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  // SSL Certs
+  const certOk = d.certs && d.certs.length > 0;
+  if (certOk) passed++;
+  let certWarn = false;
+  if (certOk) {
+    const exp = new Date(d.certs[0].not_after);
+    const now = new Date();
+    const daysLeft = Math.floor((exp - now) / 86400000);
+    certWarn = daysLeft < 30;
+  }
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease .2s both">
+      <div class="check-icon">${certOk ? (certWarn ? '&#9888;&#65039;' : '&#9989;') : '&#128308;'}</div>
+      <div class="check-content">
+        <div class="check-title">SSL Certificates</div>
+        <div class="check-desc">${certOk ? `Certificate found${certWarn ? ' — expiring soon!' : ''}` : 'No certificates found via crt.sh'}</div>
+        ${certOk ? `<div class="check-code">Issuer: ${esc(d.certs[0].issuer_name || 'Unknown')}\nExpires: ${d.certs[0].not_after || 'Unknown'}\nDomains: ${esc(d.certs[0].name_value || '')}</div>` : ''}
+      </div>
+    </div>
+  `;
+  if (certWarn) {} else if (certOk) {}
+
+  // Security headers
+  html += `
+    <div class="check-card" style="animation:slideInUp .4s ease .25s both">
+      <div class="check-icon">&#8505;&#65039;</div>
+      <div class="check-content">
+        <div class="check-title">Security Headers</div>
+        <div class="check-desc">Due to browser CORS restrictions, security headers cannot be checked client-side.</div>
+        <div style="margin-top:8px">
+          <a href="https://securityheaders.com/?q=${encodeURIComponent(results.query)}" target="_blank" class="badge badge-muted" style="text-decoration:none">Scan on securityheaders.com &#8599;</a>
+        </div>
+        <div style="margin-top:8px;font-size:.75rem;color:var(--text-muted)">
+          Headers to verify: Content-Security-Policy, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy
+        </div>
+      </div>
+    </div>
+  `;
+
+  html += '</div>';
+
+  // Scorecard
+  passed = Math.round(passed);
+  html += `
+    <div class="scorecard" style="animation:slideInUp .5s ease .3s both">
+      <div class="scorecard-title">Domain Security Score</div>
+      <div style="font-size:1.5rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:${passed >= 4 ? 'var(--safe)' : passed >= 2 ? 'var(--warning)' : 'var(--danger)'}">${passed} / ${total}</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin:4px 0">checks passed</div>
+      <div style="max-width:200px;margin:12px auto 0">
+        <div class="progress-bar"><div class="progress-fill" style="width:${(passed/total)*100}%;background:var(--accent)"></div></div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('domainContent').innerHTML = html;
+}
+
+function renderActionPlan(results) {
+  const actions = [];
+
+  // Critical
+  const critical = [];
+  if (results.breaches.length > 0) {
+    critical.push({ id: 'c1', text: 'Change passwords for all breached accounts', link: 'https://haveibeenpwned.com', time: '~10 min' });
+    critical.push({ id: 'c2', text: 'Enable 2FA on all accounts with password breaches', link: 'https://2fa.directory', time: '~10 min' });
+    critical.push({ id: 'c3', text: 'Check if you reuse the breached password anywhere', link: 'https://passwords.google.com', time: '~5 min' });
+  }
+
+  // High
+  const high = [];
+  if (results.github && results.github.email) {
+    high.push({ id: 'h1', text: 'Remove your email from public GitHub profile', link: 'https://github.com/settings/profile', time: '~2 min' });
+  }
+  high.push({ id: 'h2', text: 'Opt out of data brokers', link: 'https://joindeleteme.com', time: '~30 min' });
+  if (results.domain && results.domain.dmarc && (!results.domain.dmarc.found || results.domain.dmarc.policy === 'none')) {
+    high.push({ id: 'h3', text: 'Add or enforce DMARC policy on your domain', link: 'https://dmarc.org', time: '~15 min' });
+  }
+
+  // Medium
+  const medium = [
+    { id: 'm1', text: 'Review public information on social profiles', link: 'https://privacy.google.com', time: '~10 min' },
+    { id: 'm2', text: 'Set up a password manager', link: 'https://bitwarden.com', time: '~15 min' },
+    { id: 'm3', text: 'Enable login notifications on key accounts', link: 'https://myaccount.google.com/security', time: '~5 min' }
+  ];
+
+  // Low
+  const low = [
+    { id: 'l1', text: 'Audit your social media privacy settings', link: 'https://privacy.google.com', time: '~10 min' },
+    { id: 'l2', text: 'Use aliases for email signups', link: 'https://simplelogin.io', time: '~5 min' }
+  ];
+
+  const groups = [];
+  if (critical.length > 0) groups.push({ label: 'CRITICAL', color: 'var(--danger)', items: critical });
+  if (high.length > 0) groups.push({ label: 'HIGH', color: 'var(--warning)', items: high });
+  groups.push({ label: 'MEDIUM', color: 'var(--warning)', items: medium });
+  groups.push({ label: 'LOW', color: 'var(--safe)', items: low });
+
+  const allItems = [...critical, ...high, ...medium, ...low];
+  const totalItems = allItems.length;
+
+  // Pre-check demo items
+  if (results.query === 'demo@phantomtrace.io') {
+    actionChecked['m2'] = true;
+    actionChecked['l2'] = true;
+  }
+
+  const completedCount = allItems.filter(item => actionChecked[item.id]).length;
+
+  let html = `
+    <div style="margin-bottom:24px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:.85rem;color:var(--text-muted)">${completedCount} of ${totalItems} tasks completed</span>
+        <span style="font-size:.85rem;font-weight:600;color:var(--accent)">${Math.round((completedCount/totalItems)*100)}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="actionProgress" style="width:${(completedCount/totalItems)*100}%;background:var(--accent)"></div></div>
+    </div>
+  `;
+
+  groups.forEach((group, gi) => {
+    const isOpen = gi < 2;
+    html += `
+      <div class="action-group ${isOpen ? 'open' : ''}" id="ag-${gi}">
+        <button class="action-group-header" onclick="toggleActionGroup(${gi})">
+          <span class="badge" style="background:${group.color}20;color:${group.color}">${group.label}</span>
+          <span class="action-group-title">${group.items.length} item${group.items.length !== 1 ? 's' : ''}</span>
+          <span style="flex:1"></span>
+          <span class="action-group-chevron">&#9654;</span>
+        </button>
+        <div class="action-items">
+          ${group.items.map(item => {
+            const checked = actionChecked[item.id];
+            return `
+              <div class="action-item">
+                <button class="action-checkbox ${checked ? 'checked' : ''}" onclick="toggleAction('${item.id}', this)" aria-label="Mark complete">
+                  ${checked ? '&#10003;' : ''}
+                </button>
+                <span class="action-text ${checked ? 'done' : ''}">${esc(item.text)}</span>
+                <div class="action-meta">
+                  <span class="action-time">${item.time}</span>
+                  <a href="${item.link}" target="_blank" class="action-link">How to fix &#8599;</a>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  // Resources
+  html += `
+    <div style="margin-top:36px">
+      <h3 style="font-size:1rem;font-weight:600;margin-bottom:4px">Useful Resources</h3>
+      <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">Tools and services to help reduce your exposure.</p>
+      <div class="resource-grid">
+        <a href="https://haveibeenpwned.com" target="_blank" class="resource-card">
+          <div class="resource-icon">&#128274;</div>
+          <div class="resource-info">
+            <div class="resource-name">Have I Been Pwned</div>
+            <div class="resource-desc">Check if your accounts have been compromised</div>
+          </div>
+        </a>
+        <a href="https://joindeleteme.com" target="_blank" class="resource-card">
+          <div class="resource-icon">&#128465;&#65039;</div>
+          <div class="resource-info">
+            <div class="resource-name">DeleteMe</div>
+            <div class="resource-desc">Remove your data from data brokers</div>
+          </div>
+        </a>
+        <a href="https://monitor.mozilla.org" target="_blank" class="resource-card">
+          <div class="resource-icon">&#128065;&#65039;</div>
+          <div class="resource-info">
+            <div class="resource-name">Mozilla Monitor</div>
+            <div class="resource-desc">Monitor your email for new breaches</div>
+          </div>
+        </a>
+        <a href="https://passwords.google.com" target="_blank" class="resource-card">
+          <div class="resource-icon">&#128273;</div>
+          <div class="resource-info">
+            <div class="resource-name">Google Password Checkup</div>
+            <div class="resource-desc">Check saved passwords for security</div>
+          </div>
+        </a>
+        <a href="https://2fa.directory" target="_blank" class="resource-card">
+          <div class="resource-icon">&#128272;</div>
+          <div class="resource-info">
+            <div class="resource-name">2FA Directory</div>
+            <div class="resource-desc">Find which services support two-factor auth</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('actionPlanContent').innerHTML = html;
+}
+
+function toggleActionGroup(i) {
+  document.getElementById('ag-' + i).classList.toggle('open');
+}
+
+function toggleAction(id, el) {
+  actionChecked[id] = !actionChecked[id];
+  el.classList.toggle('checked');
+  el.innerHTML = actionChecked[id] ? '&#10003;' : '';
+  const textEl = el.nextElementSibling;
+  textEl.classList.toggle('done');
+
+  // Update progress
+  if (scanResults) renderActionPlanProgress();
+}
+
+function renderActionPlanProgress() {
+  const allIds = document.querySelectorAll('#actionPlanContent .action-checkbox');
+  const total = allIds.length;
+  const done = Object.values(actionChecked).filter(v => v).length;
+  const fill = document.getElementById('actionProgress');
+  if (fill) fill.style.width = (done / total * 100) + '%';
+  const label = fill?.parentElement?.previousElementSibling;
+  if (label) {
+    label.querySelector('span:first-child').textContent = `${done} of ${total} tasks completed`;
+    label.querySelector('span:last-child').textContent = `${Math.round((done/total)*100)}%`;
+  }
+}
+
+// ===== HELPERS =====
+function esc(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// Enter key to scan
+document.getElementById('scanInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startScan();
+});
+</script>
+</body>
+</html>
