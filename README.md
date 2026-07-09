@@ -1,164 +1,148 @@
-```
-    ____  __                 __                 ______                     
-   / __ \/ /_  ____ _____  / /_____  ____ ___ /_  __/________ _________  
-  / /_/ / __ \/ __ `/ __ \/ __/ __ \/ __ `__ \ / / / ___/ __ `/ ___/ _ \ 
- / ____/ / / / /_/ / / / / /_/ /_/ / / / / / // / / /  / /_/ / /__/  __/ 
-/_/   /_/ /_/\__,_/_/ /_/\__/\____/_/ /_/ /_//_/ /_/   \__,_/\___/\___/  
-```
+# PhantomTrace
 
-<p align="center">
-  <strong>See what the internet knows about you — before attackers do.</strong>
-</p>
+> **A browser-based self-audit dashboard that turns selected public signals into clear, defensive next steps.**
 
-<p align="center">
-  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue.svg"></a>
-  <img alt="Zero Dependencies" src="https://img.shields.io/badge/Dependencies-Zero-brightgreen.svg">
-  <img alt="Privacy First" src="https://img.shields.io/badge/Privacy-First-blueviolet.svg">
-  <img alt="Works Offline" src="https://img.shields.io/badge/Works-Offline-orange.svg">
-  <a href="https://github.com/your-username/phantomtrace/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/your-username/phantomtrace?style=social"></a>
-</p>
+PhantomTrace helps privacy-conscious people, indie developers, and security learners inspect an email address, username, or domain they own (or are authorized to assess). It combines selected public profile signals, domain email-authentication records, and an optional breach lookup into one understandable, remediation-focused view.
 
-<p align="center">
-  <img src="screenshot.png" alt="PhantomTrace Dashboard" width="800">
-</p>
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![No build dependencies](https://img.shields.io/badge/build%20dependencies-none-10b981)](#quick-start)
+[![Defensive use](https://img.shields.io/badge/use-defensive%20self--audit-4f46e5)](#responsible-use)
+[![GitHub stars](https://img.shields.io/github/stars/lekhanpro/PhantomTrace?style=social)](https://github.com/lekhanpro/PhantomTrace/stargazers)
 
----
+![PhantomTrace dashboard](docs/assets/phantomtrace-dashboard.png)
 
-## What is PhantomTrace?
+> 🎬 **Demo video placeholder:** record a 20–30 second GIF showing `Try Demo` → the exposure summary → a domain audit → checking off an action. See [the recording brief](docs/demo-recording.md).
 
-PhantomTrace is a personal OSINT (Open Source Intelligence) dashboard that lets anyone discover their own digital footprint across data breaches, public records, and social platforms — and gives them a step-by-step action plan to reduce it.
+## Why this exists
 
-**Unlike traditional OSINT tools that are attacker-facing, PhantomTrace is DEFENDER-facing.** Anyone — not just security professionals — can use it to audit and reduce their own online exposure.
+Most footprint tools are either command-line heavy or show raw data without helping people act on it. PhantomTrace is deliberately small and approachable: it explains the signal, shows its limits, and points to the next defensive step.
 
-## Why PhantomTrace?
+It is for people checking their own exposure, developers reviewing a side-project domain, and contributors learning how browser-only security utilities work. It is **not** a complete OSINT platform, an automated social-network scanner, or a security guarantee.
 
-Most OSINT tools are built for penetration testers and red teams. PhantomTrace flips the script:
+## What it can do today
 
-- **For regular people** — No command line, no setup, no API keys needed
-- **Privacy first** — Nothing is stored, everything runs client-side
-- **Actionable results** — Not just "you're exposed" but "here's exactly how to fix it"
-- **Zero dependencies** — One HTML file, open it in any browser, done
+- Scan a GitHub-compatible username for its public GitHub profile and Dev.to presence.
+- Inspect an email address’s local-part against GitHub’s public profile API as a convenience signal.
+- Inspect SPF, DMARC, MX, three common DKIM selector names, and certificate-transparency records for a domain.
+- Use an **optional, user-supplied HIBP API key** for breach and paste lookups. The key is used only in the current page session and is never saved by PhantomTrace.
+- Turn displayed findings into a session-only, prioritized remediation checklist.
+- Run a safe built-in demo without making lookup requests.
+- Work as a dependency-free static site with dark/light themes and mobile navigation.
 
-## Features
+## Quick start
 
-- **Identity Scanner** — Scan any email, username, or domain to discover public exposure
-- **Exposure Score** — A 0–100 risk score calculated from real findings across multiple data sources
-- **Breach Intelligence** — Check if your email appears in known data breaches via Have I Been Pwned
-- **Platform Presence** — Discover which social platforms have public profiles for your username
-- **Domain Security Audit** — Check SPF, DMARC, DKIM, MX records, and SSL certificates for any domain
-- **Action Plan** — A prioritized, interactive checklist with direct links to fix every finding
-- **Demo Mode** — Try the full UI without any API calls to see what PhantomTrace can do
-- **Dark & Light Mode** — Professional dark theme with a light mode toggle
-- **Fully Responsive** — Works on mobile (375px) through desktop (1280px+)
+Clone and serve locally in one command:
 
-## Quick Start
-
-```
-1. Download phantomtrace.html
-2. Open it in your browser
-3. That's it. Seriously.
+```bash
+git clone https://github.com/lekhanpro/PhantomTrace.git && cd PhantomTrace && npm run dev
 ```
 
-No `npm install`. No build step. No server. No API keys.
+Then open the URL printed by the server. The app is also a single static file, so you can open `phantomtrace.html` directly for a UI-only demo; serving it locally is recommended for browser API behavior.
 
-Just download one file and double-click it.
+No install step or runtime dependency is committed to this repository. `npm run dev` uses `npx` to start a temporary static server.
 
-## How It Works
+## Use it safely
 
-PhantomTrace runs entirely in your browser. It makes requests to free, public APIs:
+1. Open the scanner and choose **Email**, **Username**, or **Domain**.
+2. Enter information you own or have explicit permission to assess.
+3. Read and accept the request disclosure, then choose **Run scan**.
+4. For email breach results, expand the optional HIBP setting and provide your own API key for that scan.
+5. Treat the exposure score as an educational heuristic; follow the individual findings and action plan instead of relying on a single number.
 
-| Check | API | Requires Key? |
-|-------|-----|---------------|
-| Breach lookup | [Have I Been Pwned](https://haveibeenpwned.com) | Yes (falls back to demo) |
-| GitHub profiles | [GitHub REST API](https://docs.github.com/en/rest) | No |
-| DNS records | [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/) | No |
-| SSL certificates | [crt.sh](https://crt.sh) | No |
-| Platform detection | Image/avatar preloading | No |
+Try **Try Demo** first if you only want to explore the interface.
 
-When an API requires authentication (like HIBP), PhantomTrace gracefully falls back to demo data and directs you to the official service.
+### Practical workflows
 
-## Exposure Score
+| Goal | Start with | What to look for |
+| --- | --- | --- |
+| Review a side-project’s mail posture | Domain | SPF, DMARC policy, MX, and common DKIM signals |
+| Check a public developer profile | Username | GitHub profile fields and Dev.to presence |
+| Triage a known email exposure | Email + your HIBP key | Breach metadata, pastes, and the action plan |
+| Demo the project safely | Try Demo | Sample findings only—no real lookup |
 
-Your score is calculated based on real findings:
+## How data flows
 
-| Finding | Points |
-|---------|--------|
-| Email found in breach database | +30 |
-| Multiple breaches found | +20 |
-| GitHub profile exposes email | +15 |
-| Domain has no DMARC record | +10 |
-| Username found on 3+ platforms | +10 |
-| Domain WHOIS shows personal info | +5 |
+PhantomTrace has no backend and does not persist scan history, input values, or API keys. When you run a live check, your browser contacts third-party providers directly:
 
-**Score ranges:**
-- **0–30** (Low) — Minimal exposure
-- **31–60** (Medium) — Some exposure, action recommended
-- **61–100** (High) — Significant exposure, immediate action needed
+| Feature | Provider | Important limitation |
+| --- | --- | --- |
+| Email breach and paste lookup | [Have I Been Pwned](https://haveibeenpwned.com/API/v3) | Requires your HIBP API key; the email is sent to HIBP for a direct lookup. An unavailable lookup is never shown as clear. |
+| Public developer profile | [GitHub REST API](https://docs.github.com/en/rest/users/users#get-a-user) | Public profile data only; rate limits and provider availability apply. |
+| Dev.to presence | [Dev.to API](https://developers.forem.com/api/) | One selected platform signal, not broad social discovery. |
+| DNS records | [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/) | DNS responses are point-in-time observations. Only three common DKIM selector names are probed. |
+| Certificate records | [crt.sh](https://crt.sh/) | Certificate-transparency history, not live TLS validation. |
 
-## Tech Stack
+Third-party providers may log or process requests under their own policies. Google Fonts are also requested from Google unless your browser has them cached. Read the fuller [privacy and data-flow note](docs/privacy-and-data-flow.md) before using a real identifier.
 
-- **HTML** — Single file, semantic markup
-- **CSS** — Embedded, dark cyberpunk-professional theme, fully responsive
-- **JavaScript** — Vanilla, zero frameworks, zero build tools
-- **Fonts** — Inter + JetBrains Mono via Google Fonts CDN
-- **APIs** — Free public APIs only, no keys required for core features
+## Known limits
 
-## API Credits
+- A missing common DKIM selector does **not** prove that a domain lacks DKIM.
+- Certificate-transparency records do **not** verify a live certificate or web-server configuration.
+- HIBP lookup availability, CORS behavior, API key entitlement, and provider rate limits can affect results.
+- “No breaches found” is displayed only after a configured HIBP lookup returns its not-found response; it does not prove an email has never been exposed.
+- The app does not replace a penetration test, DNS provider audit, or professional security review.
 
-PhantomTrace is made possible by these excellent free services:
+## Project structure
 
-- [Have I Been Pwned](https://haveibeenpwned.com) by Troy Hunt — breach data
-- [GitHub API](https://docs.github.com/en/rest) — public profile data
-- [Cloudflare DNS over HTTPS](https://developers.cloudflare.com/1.1.1.1/) — DNS record lookups
-- [crt.sh](https://crt.sh) by Sectigo — SSL certificate transparency
+```text
+phantomtrace.html             The complete static application
+docs/                         Privacy, development, and demo guidance
+docs/assets/                  README screenshots and visual assets
+scripts/check.mjs             Lightweight static project checks
+.github/                      Issue and pull-request templates
+```
 
-## Legal Disclaimer
+## Development
 
-> **PhantomTrace is a personal privacy tool for defensive use only.**
->
-> Only scan your own accounts, email addresses, and domains, or those you have explicit written permission to analyze. This tool uses only publicly available APIs and stores no data.
->
-> The authors are not responsible for misuse of this tool. By using PhantomTrace, you agree to use it only for lawful purposes and only on accounts you own or have permission to audit.
+```bash
+npm run dev     # serve the static app
+npm run check   # validate important repository invariants
+```
+
+Alternative servers and manual browser checks are in [docs/development.md](docs/development.md). There is no build pipeline by design.
+
+## Roadmap
+
+Planned, not currently implemented:
+
+- More transparent per-provider status and provenance in every result.
+- Local-only export of a remediation checklist.
+- Accessibility and localization improvements.
+- Better domain analysis with clearly scoped DNS checks.
+- Optional automated browser smoke tests in CI.
 
 ## Contributing
 
-Contributions are welcome! Here's how you can help:
+Contributions that improve clarity, safety, accessibility, or defensive usefulness are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), run `npm run check`, test the demo on desktop and mobile, and open a focused pull request.
 
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
+Please report security or privacy concerns privately as described in [SECURITY.md](SECURITY.md), rather than creating a public issue.
 
-### Contribution Guidelines
+## FAQ
 
-- Keep everything in a single HTML file — no build tools, no npm
-- Only use free, public APIs — no paid services or API keys
-- Maintain the privacy-first approach — never store user data
-- Test on both mobile and desktop before submitting
-- Follow the existing code style and design system
+### Does PhantomTrace store my scan?
 
-### Ideas for Contributions
+No. There is no PhantomTrace backend or scan history. Live queries still leave your browser for the providers shown above.
 
-- Additional platform checks (Instagram, TikTok, etc.)
-- More domain security checks
-- Export results as PDF
-- Browser extension version
-- Localization / i18n support
-- Accessibility improvements
+### Do I need an API key?
+
+Only for HIBP breach and paste lookups. Username and domain signals do not require a PhantomTrace account or key.
+
+### Why does a scan say a provider is unavailable?
+
+The app prefers an explicit unknown result over a false clean result. Check your connection, provider limits, API key, and the provider’s status, then retry.
+
+### Can I scan someone else?
+
+Only with explicit authorization. PhantomTrace is for defensive self-audit and authorized assessment.
+
+## Responsible use
+
+Use only on accounts, identifiers, and domains you own or have written permission to assess. Do not use this project to target, profile, or harass others. See the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security Policy](SECURITY.md).
 
 ## License
 
-This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
+Released under the [MIT License](LICENSE).
 
 ---
 
-<p align="center">
-  <strong>PhantomTrace</strong> — See what the internet knows about you, before attackers do.
-</p>
-
-<p align="center">
-  <a href="https://star-history.com/#your-username/phantomtrace&Date">
-    <img src="https://api.star-history.com/svg?repos=your-username/phantomtrace&type=Date" alt="Star History" width="500">
-  </a>
-</p>
+If PhantomTrace helps you understand or reduce your own public exposure, please [star the project](https://github.com/lekhanpro/PhantomTrace/stargazers), share a thoughtful issue, or contribute an improvement. It helps keep the project useful and honest.

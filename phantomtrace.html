@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PhantomTrace — See what the internet knows about you</title>
+<title>PhantomTrace — Know what’s public. Fix what matters.</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 8v8c0 7.2 5.1 13.9 12 16 6.9-2.1 12-8.8 12-16V8Z' fill='%230b1733' stroke='%236366f1' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2310b981'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -20,11 +21,20 @@
   --text:#1a1a2e;--text-muted:#6b6b7a;--accent:#6366f1;--accent-glow:rgba(99,102,241,0.1);
   --danger:#ef4444;--warning:#f59e0b;--safe:#10b981;--critical:#dc2626;
 }
+[data-theme="light"] .sidebar{background:#0b1733;border-color:rgba(255,255,255,.1)}
+[data-theme="light"] .sidebar-logo,[data-theme="light"] .sidebar-footer{border-color:rgba(255,255,255,.1)}
+[data-theme="light"] .sidebar-logo span{color:#f7f9ff}
+[data-theme="light"] .sidebar .nav-item{color:#b9c5e0}
+[data-theme="light"] .sidebar .nav-item:hover{background:rgba(99,102,241,.24);color:#fff}
+[data-theme="light"] .sidebar .nav-item.active{background:rgba(99,102,241,.28);color:#c7d2fe}
 html{font-size:16px;scroll-behavior:smooth}
 body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden;min-height:100vh;display:flex}
 code,pre,.mono{font-family:'JetBrains Mono',monospace}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:16px;top:-48px;z-index:300;background:var(--accent);color:#fff;padding:8px 12px;border-radius:6px;font-weight:600}
+.skip-link:focus{top:16px}
 
 /* Scrollbar */
 ::-webkit-scrollbar{width:6px}
@@ -90,6 +100,17 @@ a:hover{text-decoration:underline}
 }
 .input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
 .input::placeholder{color:var(--text-muted)}
+.input[type='password']{font-family:'JetBrains Mono',monospace}
+.scan-options{margin-top:14px;text-align:left}
+.scan-options summary{cursor:pointer;color:var(--text-muted);font-size:.8rem}
+.scan-options-inner{margin-top:10px;padding:14px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.scan-options label{display:block;font-size:.8rem;font-weight:600;margin-bottom:6px}
+.scan-options p{font-size:.75rem;color:var(--text-muted);margin-top:8px;line-height:1.5}
+.consent-row{display:flex;gap:8px;align-items:flex-start;text-align:left;margin-top:14px;font-size:.76rem;color:var(--text-muted)}
+.consent-row input{margin-top:4px;accent-color:var(--accent)}
+.form-message{min-height:1.4em;text-align:left;font-size:.8rem;margin-top:8px;color:var(--text-muted)}
+.form-message.error{color:var(--danger)}
+.form-message.success{color:var(--safe)}
 
 /* Tabs */
 .tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:var(--radius-sm);width:fit-content}
@@ -294,6 +315,7 @@ a:hover{text-decoration:underline}
 .hero{text-align:center;padding:40px 0 24px}
 .hero-title{font-size:2rem;font-weight:700;letter-spacing:-0.03em;margin-bottom:8px}
 .hero-subtitle{font-size:1rem;color:var(--text-muted);max-width:500px;margin:0 auto 32px}
+.hero-value{font-size:.8rem;color:var(--safe);font-weight:600;margin:0 auto 10px}
 .search-container{max-width:520px;margin:0 auto}
 .search-row{display:flex;gap:8px;margin-top:12px}
 .search-row .input{flex:1}
@@ -352,10 +374,12 @@ a:hover{text-decoration:underline}
   .score-number{font-size:2.5rem}
   .search-row{flex-direction:column}
   .resource-grid{grid-template-columns:1fr}
+  .action-meta{align-items:flex-start;flex-direction:column;gap:4px}
 }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#scannerHeading">Skip to scanner</a>
 
 <!-- Sidebar -->
 <aside class="sidebar" id="sidebar">
@@ -390,7 +414,7 @@ a:hover{text-decoration:underline}
   </nav>
   <div class="sidebar-footer">
     <button class="nav-item" onclick="toggleTheme()">
-      <span class="nav-icon" id="themeIcon">&#127769;</span> <span id="themeLabel">Light Mode</span>
+      <span class="nav-icon" id="themeIcon">&#127769;</span> <span id="themeLabel">Dark Mode</span>
     </button>
     <button class="nav-item" onclick="showAbout()">
       <span class="nav-icon">&#8505;</span> About
@@ -416,6 +440,9 @@ a:hover{text-decoration:underline}
     <button class="mobile-tab" data-section="domain" onclick="switchSection('domain')">
       <span class="mob-icon">&#127760;</span>Domain
     </button>
+    <button class="mobile-tab" data-section="actionplan" onclick="switchSection('actionplan')">
+      <span class="mob-icon">&#128203;</span>Plan
+    </button>
   </div>
 </div>
 
@@ -425,20 +452,37 @@ a:hover{text-decoration:underline}
   <!-- Section 1: Identity Scanner -->
   <div class="section active" id="sec-scanner">
     <div class="hero">
-      <h1 class="hero-title">Discover Your Digital Footprint</h1>
-      <p class="hero-subtitle">Enter any email, username, or domain to see what's publicly exposed about you.</p>
+      <p class="hero-value">A defensive self-audit for your public footprint</p>
+      <h1 class="hero-title" id="scannerHeading">Know what’s public. Fix what matters.</h1>
+      <p class="hero-subtitle">Check an email, username, or domain you own or are authorized to assess. Results are guidance, not a security guarantee.</p>
       <div class="search-container">
-        <div class="tabs" id="scanTabs">
-          <button class="tab active" data-mode="email" onclick="switchScanMode('email')">&#128231; Email</button>
-          <button class="tab" data-mode="username" onclick="switchScanMode('username')">&#128100; Username</button>
-          <button class="tab" data-mode="domain" onclick="switchScanMode('domain')">&#127760; Domain</button>
+        <div class="tabs" id="scanTabs" role="tablist" aria-label="Scan type">
+          <button class="tab active" role="tab" aria-selected="true" data-mode="email" onclick="switchScanMode('email')">&#128231; Email</button>
+          <button class="tab" role="tab" aria-selected="false" data-mode="username" onclick="switchScanMode('username')">&#128100; Username</button>
+          <button class="tab" role="tab" aria-selected="false" data-mode="domain" onclick="switchScanMode('domain')">&#127760; Domain</button>
         </div>
-        <div class="search-row">
-          <input type="text" class="input" id="scanInput" placeholder="your@email.com" autocomplete="off">
-          <button class="btn btn-primary btn-lg" id="scanBtn" onclick="startScan()">Scan</button>
-        </div>
+        <form id="scanForm" novalidate>
+          <label class="sr-only" for="scanInput">Email address, username, or domain to scan</label>
+          <div class="search-row">
+            <input type="email" class="input" id="scanInput" placeholder="your@email.com" autocomplete="off" inputmode="email" required>
+            <button class="btn btn-primary btn-lg" id="scanBtn" type="submit">Run scan</button>
+          </div>
+          <details class="scan-options">
+            <summary>Optional: enable your own HIBP API key for email breach results</summary>
+            <div class="scan-options-inner">
+              <label for="hibpApiKey">HIBP API key (used only for this scan)</label>
+              <input type="password" class="input" id="hibpApiKey" autocomplete="off" spellcheck="false" placeholder="32-character HIBP API key">
+              <p>PhantomTrace does not save this key. Email breach and paste checks are unavailable without it; <a href="https://haveibeenpwned.com/API/Key" target="_blank" rel="noopener noreferrer">get a key from HIBP</a>.</p>
+            </div>
+          </details>
+          <label class="consent-row" for="scanConsent">
+            <input type="checkbox" id="scanConsent" required>
+            <span>I am checking information I own or am authorized to assess, and I understand the selected query may be sent directly to third-party services for lookup.</span>
+          </label>
+          <p class="form-message" id="scanMessage" role="status" aria-live="polite"></p>
+        </form>
         <div class="disclaimer">
-          &#128737;&#65039; <strong>Privacy First</strong> &mdash; We never store your data. All lookups happen client-side or via public APIs.
+          &#128737;&#65039; <strong>No PhantomTrace backend</strong> &mdash; your browser contacts selected providers directly. See the privacy note in the README before scanning.
         </div>
         <div class="demo-btn-row">
           <button class="btn btn-secondary" onclick="runDemo()">Try Demo</button>
@@ -522,19 +566,19 @@ a:hover{text-decoration:underline}
   <div class="page-footer">
     PhantomTrace is a personal privacy tool for defensive use only.<br>
     Only scan your own accounts, email addresses, and domains, or those you have explicit written permission to analyze.<br>
-    This tool uses only publicly available APIs and stores no data.
+    The app has no PhantomTrace server or scan history; third-party providers may process requests under their own policies.
   </div>
 </div>
 
 <!-- About Modal -->
 <div class="modal-overlay" id="aboutModal" onclick="closeAbout(event)">
-  <div class="modal" onclick="event.stopPropagation()" style="position:relative">
-    <button class="modal-close" onclick="document.getElementById('aboutModal').classList.remove('active')">&times;</button>
-    <h2>PhantomTrace</h2>
-    <div class="version">Version 1.0 &middot; MIT License</div>
-    <p>PhantomTrace helps you discover and reduce your digital footprint using only public data and free APIs.</p>
-    <p><strong>&#9888;&#65039; Legal Notice:</strong> Only scan your own information or information you have explicit permission to analyze. This tool uses only public APIs and stores no data.</p>
-    <p style="font-size:.8rem;color:var(--text-muted)">Built with: Vanilla JS &bull; Zero dependencies &bull; Free APIs</p>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" onclick="event.stopPropagation()" style="position:relative">
+    <button class="modal-close" aria-label="Close about dialog" onclick="hideAbout()">&times;</button>
+    <h2 id="aboutTitle">PhantomTrace</h2>
+    <div class="version">Version 1.1 &middot; MIT License</div>
+    <p>PhantomTrace is a browser-based self-audit dashboard for selected public profile signals and domain email-security records.</p>
+    <p><strong>&#9888;&#65039; Legal Notice:</strong> Only scan information you own or are authorized to assess. No PhantomTrace server stores scans, but selected queries are sent directly from your browser to third-party providers.</p>
+    <p style="font-size:.8rem;color:var(--text-muted)">Built with: Vanilla JS &bull; zero build dependencies &bull; browser-based lookups</p>
     <p style="font-size:.85rem;font-weight:600;margin-top:16px;margin-bottom:8px">APIs Used:</p>
     <ul class="api-list">
       <li>Have I Been Pwned (breach data)</li>
@@ -543,8 +587,8 @@ a:hover{text-decoration:underline}
       <li>crt.sh (SSL certificates)</li>
     </ul>
     <div style="display:flex;gap:8px;margin-top:16px">
-      <a href="https://github.com" target="_blank" class="btn btn-primary" style="font-size:.8rem;padding:8px 16px">&#11088; Star on GitHub</a>
-      <a href="https://github.com" target="_blank" class="btn btn-secondary" style="font-size:.8rem;padding:8px 16px">Report Issue</a>
+      <a href="https://github.com/lekhanpro/PhantomTrace" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="font-size:.8rem;padding:8px 16px">&#11088; Star on GitHub</a>
+      <a href="https://github.com/lekhanpro/PhantomTrace/issues" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="font-size:.8rem;padding:8px 16px">Report Issue</a>
     </div>
   </div>
 </div>
@@ -554,6 +598,8 @@ a:hover{text-decoration:underline}
 let currentMode = 'email';
 let scanResults = null;
 let actionChecked = {};
+let isScanning = false;
+let lastFocusedElement = null;
 
 // ===== NAVIGATION =====
 function switchSection(id) {
@@ -565,12 +611,18 @@ function switchSection(id) {
 
 function switchScanMode(mode) {
   currentMode = mode;
-  document.querySelectorAll('#scanTabs .tab').forEach(t => t.classList.remove('active'));
-  document.querySelector(`#scanTabs .tab[data-mode="${mode}"]`).classList.add('active');
+  document.querySelectorAll('#scanTabs .tab').forEach(t => {
+    const isActive = t.dataset.mode === mode;
+    t.classList.toggle('active', isActive);
+    t.setAttribute('aria-selected', String(isActive));
+  });
   const input = document.getElementById('scanInput');
   const placeholders = { email: 'your@email.com', username: 'your_username', domain: 'yourdomain.com' };
   input.placeholder = placeholders[mode];
+  input.type = mode === 'email' ? 'email' : 'text';
+  input.inputMode = mode === 'email' ? 'email' : 'text';
   input.value = '';
+  setScanMessage('');
 }
 
 // ===== THEME =====
@@ -578,13 +630,35 @@ function toggleTheme() {
   const html = document.documentElement;
   const isDark = html.getAttribute('data-theme') === 'dark';
   html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  document.getElementById('themeIcon').innerHTML = isDark ? '&#9728;&#65039;' : '&#127769;';
+  document.getElementById('themeIcon').innerHTML = isDark ? '&#127769;' : '&#9728;&#65039;';
   document.getElementById('themeLabel').textContent = isDark ? 'Dark Mode' : 'Light Mode';
 }
 
 // ===== MODAL =====
-function showAbout() { document.getElementById('aboutModal').classList.add('active'); }
-function closeAbout(e) { if (e.target === e.currentTarget) e.currentTarget.classList.remove('active'); }
+function showAbout() {
+  lastFocusedElement = document.activeElement;
+  document.getElementById('aboutModal').classList.add('active');
+  document.querySelector('.modal-close').focus();
+}
+function hideAbout() {
+  document.getElementById('aboutModal').classList.remove('active');
+  lastFocusedElement?.focus();
+}
+function closeAbout(e) { if (e.target === e.currentTarget) hideAbout(); }
+
+function setScanMessage(message, type = '') {
+  const el = document.getElementById('scanMessage');
+  el.textContent = message;
+  el.className = `form-message ${type}`;
+}
+
+function validateScanInput(value) {
+  if (!value) return 'Enter an email address, username, or domain.';
+  if (currentMode === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Enter a valid email address.';
+  if (currentMode === 'username' && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37})$/.test(value)) return 'Use a GitHub-compatible username (letters, numbers, or hyphens).';
+  if (currentMode === 'domain' && !/^(?=.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/.test(value)) return 'Enter a valid domain such as example.com.';
+  return '';
+}
 
 // ===== RIPPLE =====
 document.addEventListener('click', function(e) {
@@ -628,63 +702,84 @@ function hideScanProgress() {
 // ===== SCAN ENGINE =====
 async function startScan() {
   const input = document.getElementById('scanInput').value.trim();
-  if (!input) return;
+  const validationError = validateScanInput(input);
+  if (validationError) { setScanMessage(validationError, 'error'); return; }
+  if (!document.getElementById('scanConsent').checked) {
+    setScanMessage('Confirm authorization and third-party request disclosure before scanning.', 'error');
+    return;
+  }
+  const hibpKey = document.getElementById('hibpApiKey').value.trim();
+  if (currentMode === 'email' && hibpKey && !/^[a-fA-F0-9]{32}$/.test(hibpKey)) {
+    setScanMessage('A HIBP API key must be a 32-character hexadecimal value.', 'error');
+    return;
+  }
+  if (isScanning) return;
 
   const btn = document.getElementById('scanBtn');
+  isScanning = true;
   btn.disabled = true;
   btn.innerHTML = '<div class="spinner"></div> Scanning...';
+  setScanMessage('Running selected browser-based checks…');
 
   showScanProgress();
   document.getElementById('inlineResults').classList.remove('active');
   document.getElementById('inlineResults').innerHTML = '';
 
-  let results = { mode: currentMode, query: input, breaches: [], pastes: [], platforms: {}, github: null, domain: {}, score: 0, findings: [] };
+  const results = { mode: currentMode, query: input, breaches: [], pastes: [], platforms: {}, github: null, domain: {}, score: 0, findings: [], sources: {} };
 
-  // Step 1: Breach check
-  await advanceScanStep(1);
-  if (currentMode === 'email') {
-    results.breaches = await checkBreaches(input);
-    results.pastes = await checkPastes(input);
+  try {
+    // Step 1: Breach check
+    await advanceScanStep(1);
+    if (currentMode === 'email') {
+      const [breaches, pastes] = await Promise.all([checkBreaches(input, hibpKey), checkPastes(input, hibpKey)]);
+      results.breaches = breaches.data;
+      results.pastes = pastes.data;
+      results.sources.hibp = breaches.status === 'unavailable' || pastes.status === 'unavailable' ? 'unavailable' : breaches.status;
+    } else {
+      results.sources.hibp = 'not_applicable';
+    }
+    completeScanStep(1);
+
+    // Step 2: Domain email-security records
+    await advanceScanStep(2);
+    if (currentMode === 'domain') results.domain = await auditDomain(input);
+    completeScanStep(2);
+
+    // Step 3: Selected public profiles
+    await advanceScanStep(3);
+    if (currentMode === 'username') {
+      [results.github, results.platforms] = await Promise.all([checkGitHub(input), checkPlatforms(input)]);
+    } else if (currentMode === 'email') {
+      results.github = await checkGitHub(input.split('@')[0]);
+    }
+    completeScanStep(3);
+
+    // Step 4: Educational heuristic
+    await advanceScanStep(4);
+    results.score = calculateScore(results);
+    results.findings = generateFindings(results);
+    completeScanStep(4);
+
+    await new Promise(r => setTimeout(r, 300));
+    actionChecked = {};
+    scanResults = results;
+    renderAllResults(results);
+    setScanMessage(results.sources.hibp === 'unavailable' ? 'Scan complete. Breach results were unavailable; they were not treated as clear.' : 'Scan complete.', results.sources.hibp === 'unavailable' ? 'error' : 'success');
+  } catch (error) {
+    setScanMessage('The scan could not finish. Check your connection and try again.', 'error');
+  } finally {
+    hideScanProgress();
+    btn.disabled = false;
+    btn.textContent = 'Run scan';
+    isScanning = false;
   }
-  completeScanStep(1);
-
-  // Step 2: Public records
-  await advanceScanStep(2);
-  if (currentMode === 'domain') {
-    results.domain = await auditDomain(input);
-  }
-  completeScanStep(2);
-
-  // Step 3: Social
-  await advanceScanStep(3);
-  if (currentMode === 'username') {
-    results.github = await checkGitHub(input);
-    results.platforms = await checkPlatforms(input);
-  }
-  if (currentMode === 'email') {
-    const possibleUsername = input.split('@')[0];
-    results.github = await checkGitHub(possibleUsername);
-  }
-  completeScanStep(3);
-
-  // Step 4: Score
-  await advanceScanStep(4);
-  results.score = calculateScore(results);
-  results.findings = generateFindings(results);
-  completeScanStep(4);
-
-  await new Promise(r => setTimeout(r, 300));
-
-  scanResults = results;
-  renderAllResults(results);
-  hideScanProgress();
-  btn.disabled = false;
-  btn.innerHTML = 'Scan';
 }
 
 // ===== DEMO =====
 function runDemo() {
   const demoResults = getDemoData();
+  demoResults.findings = generateFindings(demoResults);
+  actionChecked = {};
   scanResults = demoResults;
   showScanProgress();
   document.getElementById('inlineResults').classList.remove('active');
@@ -735,6 +830,7 @@ function getDemoData() {
       certs: [{ issuer_name: "C=US, O=Let's Encrypt, CN=R3", not_after: '2026-07-15', name_value: 'phantomtrace.io' }],
       headers: null
     },
+    sources: { hibp: 'found' },
     score: 67,
     findings: []
   };
@@ -742,24 +838,28 @@ function getDemoData() {
 }
 
 // ===== API CALLS =====
-async function checkBreaches(email) {
+async function checkBreaches(email, apiKey) {
+  if (!apiKey) return { status: 'unavailable', data: [] };
   try {
     const resp = await fetch(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`, {
-      headers: { 'hibp-api-key': '', 'User-Agent': 'PhantomTrace' }
+      headers: { 'hibp-api-key': apiKey }
     });
-    if (resp.ok) return await resp.json();
-    return [];
-  } catch (e) { return []; }
+    if (resp.ok) return { status: 'found', data: await resp.json() };
+    if (resp.status === 404) return { status: 'clear', data: [] };
+    return { status: 'unavailable', data: [] };
+  } catch (e) { return { status: 'unavailable', data: [] }; }
 }
 
-async function checkPastes(email) {
+async function checkPastes(email, apiKey) {
+  if (!apiKey) return { status: 'unavailable', data: [] };
   try {
     const resp = await fetch(`https://haveibeenpwned.com/api/v3/pasteaccount/${encodeURIComponent(email)}`, {
-      headers: { 'hibp-api-key': '', 'User-Agent': 'PhantomTrace' }
+      headers: { 'hibp-api-key': apiKey }
     });
-    if (resp.ok) return await resp.json();
-    return [];
-  } catch (e) { return []; }
+    if (resp.ok) return { status: 'found', data: await resp.json() };
+    if (resp.status === 404) return { status: 'clear', data: [] };
+    return { status: 'unavailable', data: [] };
+  } catch (e) { return { status: 'unavailable', data: [] }; }
 }
 
 async function checkGitHub(username) {
@@ -774,8 +874,6 @@ async function checkPlatforms(username) {
   const results = {};
   const checks = [
     { name: 'GitHub', url: `https://github.com/${username}.png` },
-    { name: 'Twitter', url: `https://unavatar.io/twitter/${username}` },
-    { name: 'Reddit', url: `https://www.reddit.com/user/${username}.json` },
     { name: 'DevTo', url: `https://dev.to/api/users/by_username?url=${username}` }
   ];
 
@@ -863,9 +961,9 @@ async function auditDomain(domain) {
     const resp = await fetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`);
     if (resp.ok) {
       const certs = await resp.json();
-      result.certs = certs.slice(0, 5).map(c => ({
+      result.certs = certs.map(c => ({
         issuer_name: c.issuer_name, not_after: c.not_after, name_value: c.name_value
-      }));
+      })).sort((a, b) => new Date(b.not_after) - new Date(a.not_after)).slice(0, 5);
     }
   } catch (e) {}
 
@@ -936,16 +1034,16 @@ function renderInlineResults(results) {
       </div>
       <div class="score-label" style="color:${color};margin-top:10px">${label}</div>
       <p style="font-size:.85rem;color:var(--text-muted);margin-top:12px;max-width:400px;margin-left:auto;margin-right:auto">
-        ${results.breaches.length > 0 ? `You appear in ${results.breaches.length} breach database(s)` : 'No breaches detected'}${
+        ${results.sources?.hibp === 'unavailable' ? 'Breach lookup unavailable — it was not counted as clear' : results.breaches.length > 0 ? `You appear in ${results.breaches.length} breach database(s)` : 'No breaches detected by the configured lookup'}${
           results.github ? `, GitHub profile is public` : ''}${
           results.domain.dmarc && !results.domain.dmarc.found ? ', missing DMARC record' : ''}.
-        ${results.score > 30 ? ' Follow the Action Plan to reduce risk.' : ' Your exposure looks manageable.'}
+        ${results.score > 30 ? ' Follow the Action Plan to reduce risk.' : ' This educational score is not a security guarantee.'}
       </p>
     </div>
     <div class="stat-grid">
       <div class="stat-tile" style="animation:slideInUp .5s ease .1s both">
-        <div class="stat-value" style="color:${results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.breaches.length}</div>
-        <div class="stat-label">Breaches Found</div>
+        <div class="stat-value" style="color:${results.sources?.hibp === 'unavailable' ? 'var(--warning)' : results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.sources?.hibp === 'unavailable' ? '—' : results.breaches.length}</div>
+        <div class="stat-label">Breach Results</div>
       </div>
       <div class="stat-tile" style="animation:slideInUp .5s ease .2s both">
         <div class="stat-value">${Object.values(results.platforms).filter(v => v === 'found').length}</div>
@@ -1007,8 +1105,8 @@ function renderExposureSection(results) {
     </div>
     <div class="stat-grid">
       <div class="stat-tile">
-        <div class="stat-value" style="color:${results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.breaches.length}</div>
-        <div class="stat-label">Breaches Found</div>
+        <div class="stat-value" style="color:${results.sources?.hibp === 'unavailable' ? 'var(--warning)' : results.breaches.length > 0 ? 'var(--danger)' : 'var(--safe)'}">${results.sources?.hibp === 'unavailable' ? '—' : results.breaches.length}</div>
+        <div class="stat-label">Breach Results</div>
       </div>
       <div class="stat-tile">
         <div class="stat-value">${Object.values(results.platforms).filter(v => v === 'found').length}</div>
@@ -1040,6 +1138,14 @@ function renderExposureSection(results) {
 }
 
 function renderBreachSection(results) {
+  if (results.mode === 'email' && results.sources?.hibp === 'unavailable') {
+    document.getElementById('breachContent').innerHTML = `
+      <div style="text-align:center;padding:40px 0">
+        <span class="badge badge-warning" style="font-size:.9rem;padding:8px 16px">Breach lookup unavailable</span>
+        <p style="font-size:.85rem;color:var(--text-muted);margin:12px auto 0;max-width:520px">No conclusion was made about breach exposure. Add a valid HIBP API key in the scanner and try again, or check directly on <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer">Have I Been Pwned</a>.</p>
+      </div>`;
+    return;
+  }
   if (results.breaches.length === 0 && (!results.pastes || results.pastes.length === 0)) {
     let msg = results.mode === 'email'
       ? '<div style="text-align:center;padding:40px 0"><span class="badge badge-safe" style="font-size:.9rem;padding:8px 16px">No breaches found</span><p style="font-size:.85rem;color:var(--text-muted);margin-top:12px">This email was not found in any known data breaches.</p></div>'
@@ -1052,7 +1158,7 @@ function renderBreachSection(results) {
   let html = '';
 
   if (isDemo) {
-    html += '<div class="disclaimer" style="margin-bottom:16px">&#128196; <strong>Demo mode</strong> &mdash; HIBP API requires a key for real lookups. Visit <a href="https://haveibeenpwned.com" target="_blank">haveibeenpwned.com</a> to check your real email.</div>';
+    html += '<div class="disclaimer" style="margin-bottom:16px">&#128196; <strong>Demo mode</strong> &mdash; sample findings only; no real lookup was made.</div>';
   }
 
   if (results.breaches.length > 0) {
@@ -1120,15 +1226,13 @@ function renderPlatformSection(results) {
         <div class="platform-detail">${results.github.public_repos} repos &middot; ${results.github.followers} followers</div>
         ${results.github.email ? '<div><span class="badge badge-danger">&#9888;&#65039; Email exposed</span></div>' : ''}
         ${results.github.company ? '<div><span class="badge badge-warning">Company visible</span></div>' : ''}
-        <a href="https://github.com/${esc(results.github.login)}" target="_blank" class="platform-link">View Profile &#8599;</a>
+        <a href="https://github.com/${esc(results.github.login)}" target="_blank" rel="noopener noreferrer" class="platform-link">View Profile &#8599;</a>
       ` : ''}
     </div>
   `;
 
   // Other platforms
   const platformMeta = {
-    Twitter: { icon: '&#120143;', base: 'https://twitter.com/' },
-    Reddit: { icon: '&#128172;', base: 'https://reddit.com/user/' },
     DevTo: { icon: '&#128187;', base: 'https://dev.to/' }
   };
 
@@ -1139,7 +1243,7 @@ function renderPlatformSection(results) {
         <div class="platform-avatar">${meta.icon}</div>
         <div class="platform-name">${name === 'DevTo' ? 'Dev.to' : name}</div>
         <div class="platform-status">${statusBadge(status)}</div>
-        ${status === 'found' ? `<a href="${meta.base}${esc(results.query)}" target="_blank" class="platform-link">View Profile &#8599;</a>` : ''}
+        ${status === 'found' ? `<a href="${meta.base}${esc(results.query)}" target="_blank" rel="noopener noreferrer" class="platform-link">View Profile &#8599;</a>` : ''}
       </div>
     `;
   }
@@ -1181,7 +1285,7 @@ function renderDomainSection(results) {
   }
 
   let passed = 0;
-  let total = 6;
+  const total = 3;
   let html = '<div style="display:flex;flex-direction:column;gap:12px">';
 
   // SPF
@@ -1203,7 +1307,7 @@ function renderDomainSection(results) {
   const dmarcReject = dmarcOk && d.dmarc.policy === 'reject';
   const dmarcNone = dmarcOk && d.dmarc.policy === 'none';
   if (dmarcReject) passed++;
-  else if (dmarcOk && !dmarcNone) passed += 0.5;
+  else if (dmarcOk && d.dmarc.policy === 'quarantine') passed++;
   html += `
     <div class="check-card" style="animation:slideInUp .4s ease .05s both">
       <div class="check-icon">${dmarcReject ? '&#9989;' : dmarcOk ? '&#9888;&#65039;' : '&#128308;'}</div>
@@ -1234,7 +1338,6 @@ function renderDomainSection(results) {
 
   // MX
   const mxOk = d.mx && d.mx.length > 0;
-  if (mxOk) passed++;
   html += `
     <div class="check-card" style="animation:slideInUp .4s ease .15s both">
       <div class="check-icon">${mxOk ? '&#9989;' : '&#128308;'}</div>
@@ -1248,7 +1351,6 @@ function renderDomainSection(results) {
 
   // SSL Certs
   const certOk = d.certs && d.certs.length > 0;
-  if (certOk) passed++;
   let certWarn = false;
   if (certOk) {
     const exp = new Date(d.certs[0].not_after);
@@ -1260,8 +1362,8 @@ function renderDomainSection(results) {
     <div class="check-card" style="animation:slideInUp .4s ease .2s both">
       <div class="check-icon">${certOk ? (certWarn ? '&#9888;&#65039;' : '&#9989;') : '&#128308;'}</div>
       <div class="check-content">
-        <div class="check-title">SSL Certificates</div>
-        <div class="check-desc">${certOk ? `Certificate found${certWarn ? ' — expiring soon!' : ''}` : 'No certificates found via crt.sh'}</div>
+        <div class="check-title">Certificate Transparency Records</div>
+        <div class="check-desc">${certOk ? `Record observed${certWarn ? ' — latest returned record expires soon' : ''}` : 'No records returned by crt.sh'}</div>
         ${certOk ? `<div class="check-code">Issuer: ${esc(d.certs[0].issuer_name || 'Unknown')}\nExpires: ${d.certs[0].not_after || 'Unknown'}\nDomains: ${esc(d.certs[0].name_value || '')}</div>` : ''}
       </div>
     </div>
@@ -1276,7 +1378,7 @@ function renderDomainSection(results) {
         <div class="check-title">Security Headers</div>
         <div class="check-desc">Due to browser CORS restrictions, security headers cannot be checked client-side.</div>
         <div style="margin-top:8px">
-          <a href="https://securityheaders.com/?q=${encodeURIComponent(results.query)}" target="_blank" class="badge badge-muted" style="text-decoration:none">Scan on securityheaders.com &#8599;</a>
+          <a href="https://securityheaders.com/?q=${encodeURIComponent(results.query)}" target="_blank" rel="noopener noreferrer" class="badge badge-muted" style="text-decoration:none">Scan on securityheaders.com &#8599;</a>
         </div>
         <div style="margin-top:8px;font-size:.75rem;color:var(--text-muted)">
           Headers to verify: Content-Security-Policy, X-Frame-Options, Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy
@@ -1287,13 +1389,12 @@ function renderDomainSection(results) {
 
   html += '</div>';
 
-  // Scorecard
-  passed = Math.round(passed);
+  // Scorecard: narrowly scoped to email-authentication signals, not a complete security rating.
   html += `
     <div class="scorecard" style="animation:slideInUp .5s ease .3s both">
-      <div class="scorecard-title">Domain Security Score</div>
+      <div class="scorecard-title">Email Authentication Signals</div>
       <div style="font-size:1.5rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:${passed >= 4 ? 'var(--safe)' : passed >= 2 ? 'var(--warning)' : 'var(--danger)'}">${passed} / ${total}</div>
-      <div style="font-size:.8rem;color:var(--text-muted);margin:4px 0">checks passed</div>
+      <div style="font-size:.8rem;color:var(--text-muted);margin:4px 0">SPF, enforcing DMARC, and a common DKIM selector detected</div>
       <div style="max-width:200px;margin:12px auto 0">
         <div class="progress-bar"><div class="progress-fill" style="width:${(passed/total)*100}%;background:var(--accent)"></div></div>
       </div>
@@ -1385,7 +1486,7 @@ function renderActionPlan(results) {
                 <span class="action-text ${checked ? 'done' : ''}">${esc(item.text)}</span>
                 <div class="action-meta">
                   <span class="action-time">${item.time}</span>
-                  <a href="${item.link}" target="_blank" class="action-link">How to fix &#8599;</a>
+                  <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="action-link">How to fix &#8599;</a>
                 </div>
               </div>
             `;
@@ -1401,35 +1502,35 @@ function renderActionPlan(results) {
       <h3 style="font-size:1rem;font-weight:600;margin-bottom:4px">Useful Resources</h3>
       <p style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px">Tools and services to help reduce your exposure.</p>
       <div class="resource-grid">
-        <a href="https://haveibeenpwned.com" target="_blank" class="resource-card">
+        <a href="https://haveibeenpwned.com" target="_blank" rel="noopener noreferrer" class="resource-card">
           <div class="resource-icon">&#128274;</div>
           <div class="resource-info">
             <div class="resource-name">Have I Been Pwned</div>
             <div class="resource-desc">Check if your accounts have been compromised</div>
           </div>
         </a>
-        <a href="https://joindeleteme.com" target="_blank" class="resource-card">
+        <a href="https://joindeleteme.com" target="_blank" rel="noopener noreferrer" class="resource-card">
           <div class="resource-icon">&#128465;&#65039;</div>
           <div class="resource-info">
             <div class="resource-name">DeleteMe</div>
             <div class="resource-desc">Remove your data from data brokers</div>
           </div>
         </a>
-        <a href="https://monitor.mozilla.org" target="_blank" class="resource-card">
+        <a href="https://monitor.mozilla.org" target="_blank" rel="noopener noreferrer" class="resource-card">
           <div class="resource-icon">&#128065;&#65039;</div>
           <div class="resource-info">
             <div class="resource-name">Mozilla Monitor</div>
             <div class="resource-desc">Monitor your email for new breaches</div>
           </div>
         </a>
-        <a href="https://passwords.google.com" target="_blank" class="resource-card">
+        <a href="https://passwords.google.com" target="_blank" rel="noopener noreferrer" class="resource-card">
           <div class="resource-icon">&#128273;</div>
           <div class="resource-info">
             <div class="resource-name">Google Password Checkup</div>
             <div class="resource-desc">Check saved passwords for security</div>
           </div>
         </a>
-        <a href="https://2fa.directory" target="_blank" class="resource-card">
+        <a href="https://2fa.directory" target="_blank" rel="noopener noreferrer" class="resource-card">
           <div class="resource-icon">&#128272;</div>
           <div class="resource-info">
             <div class="resource-name">2FA Directory</div>
@@ -1479,9 +1580,13 @@ function esc(str) {
   return div.innerHTML;
 }
 
-// Enter key to scan
-document.getElementById('scanInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') startScan();
+document.getElementById('scanForm').addEventListener('submit', e => {
+  e.preventDefault();
+  startScan();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('aboutModal').classList.contains('active')) hideAbout();
 });
 </script>
 </body>

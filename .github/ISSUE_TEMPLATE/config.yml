@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security or privacy report
+    url: https://github.com/lekhanpro/PhantomTrace/security/advisories/new
+    about: Please report sensitive vulnerabilities privately.
+  - name: Responsible use and contribution guidance
+    url: https://github.com/lekhanpro/PhantomTrace/blob/master/CONTRIBUTING.md
+    about: Review the project’s defensive-use expectations before contributing.
